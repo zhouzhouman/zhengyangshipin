@@ -1,0 +1,26 @@
+@import "../../styles/flow.wxss";
+
+.reading { padding-bottom:52rpx; padding-bottom:calc(52rpx + env(safe-area-inset-bottom)) }
+.article { padding:38rpx 36rpx 42rpx; line-height:1.9; margin-bottom:12rpx }
+.summary {
+  color:#76201e;
+  font-size:28rpx;
+  padding-bottom:32rpx;
+  border-bottom:1rpx solid #ebd7be;
+}
+.clause { margin-top:34rpx }
+.subtitle { display:flex; align-items:center; font-size:31rpx; letter-spacing:2rpx; margin-bottom:12rpx }
+.num {
+  display:inline-block;
+  text-align:center;
+  font:normal 24rpx/36rpx Georgia,serif;
+  border:1rpx solid #d8b788;
+  color:#91592a;
+  width:36rpx;
+  border-radius:50%;
+  margin-right:16rpx;
+  letter-spacing:0;
+}
+.copy { color:#644939; font-size:28rpx }
+.more { padding:0 10rpx }
+.link { background:transparent; color:var(--wine); font-size:27rpx; line-height:86rpx; padding:0 14rpx }

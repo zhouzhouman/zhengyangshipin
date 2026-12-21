@@ -1,0 +1,78 @@
+<view wx:if="{{error}}" class="center panel">
+  <view>{{error}}</view>
+  <button bindtap="refresh">重新加载</button>
+</view>
+<view wx:elif="{{cart && cart.rows.length}}" class="basket">
+  <view class="banner row">
+    <view class="ornament"></view>
+    <view class="heading-text"><text class="serif">新春礼单</text><text class="count">共 {{cart.totalCount}} 盒</text></view>
+    <button class="remove-selected {{!cart.selectedCount ? 'off' : ''}}" disabled="{{!cart.selectedCount}}" bindtap="requestRemove">删除已选</button>
+  </view>
+  <view class="items">
+    <view class="card" wx:for="{{cart.rows}}" wx:key="id">
+      <view class="main row">
+        <view class="select" bindtap="toggle" data-id="{{item.id}}" aria-role="checkbox"
+          aria-checked="{{item.selected}}" aria-label="选择{{item.name}}">
+          <view class="check {{item.selected ? 'checked' : ''}}"></view>
+        </view>
+        <view class="product" data-id="{{item.id}}" bindtap="openGift" hover-class="pressed">
+          <view class="picture">
+            <image wx:if="{{item.photo}}" class="photo" src="{{item.photo}}" mode="aspectFit" binderror="failed" data-id="{{item.id}}"/>
+            <text wx:else class="serif">礼</text>
+          </view>
+          <view class="desc">
+            <view class="name serif">{{item.name}} <text class="arrow">›</text></view>
+            <view wx:if="{{item.reason}}" class="stock">{{item.reason}}</view>
+            <view class="unit">¥ <text class="digits">{{item.price}}</text><text class="per"> / 盒</text></view>
+          </view>
+        </view>
+        <button class="remove" data-id="{{item.id}}" bindtap="requestRemove" aria-label="删除{{item.name}}">删除</button>
+      </view>
+      <view class="bottom row">
+        <view class="subtotal">小计 <text class="line-price">¥{{item.lineAmount}}</text></view>
+        <quantity-stepper value="{{item.count}}" data-id="{{item.id}}" bind:change="changeCount"/>
+      </view>
+    </view>
+  </view>
+  <button class="more" bindtap="shop">继续选购　›</button>
+  <view class="dock row">
+    <view class="all" bindtap="toggleAll" aria-role="checkbox" aria-checked="{{cart.allSelected}}" aria-label="全选">
+      <view class="check {{cart.allSelected ? 'checked' : ''}}"></view>全选
+    </view>
+    <view class="totals">
+      <view class="total">合计 <text class="money">¥{{cart.amount}}</text></view>
+      <view class="freight">运费{{delivery}}</view>
+    </view>
+    <button class="checkout {{!cart.selectedCount ? 'off' : ''}}" disabled="{{!cart.selectedCount}}" bindtap="checkout">
+      去结算 ({{cart.selectedCount}})
+    </button>
+  </view>
+</view>
+<view wx:elif="{{cart}}" class="empty center">
+  <view class="medallion"><image class="icon" src="{{cartIcon}}" mode="aspectFit"/></view>
+  <view class="empty-title serif">购物车还是空的</view>
+  <view class="note">挑一份新春好礼，送给惦念的人</view>
+  <button class="shop" bindtap="shop">去选礼盒　›</button>
+</view>
+
+<view wx:if="{{pending.length}}" class="shade dialog-remove" catchtap="dismiss" catchtouchmove="noop">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-head row">
+      <view class="sheet-title serif">从购物车删除？</view>
+      <button class="close" bindtap="dismiss" aria-label="关闭">×</button>
+    </view>
+    <scroll-view scroll-y class="lines">
+      <view wx:for="{{pending}}" wx:key="id" class="line row">
+        <image wx:if="{{item.photo}}" class="thumb" mode="aspectFit" src="{{item.photo}}" binderror="failed" data-id="{{item.id}}"/>
+        <view class="detail">
+          <view>{{item.name}}</view>
+          <view class="note">¥{{item.price}} × {{item.count}} 盒</view>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="decide row">
+      <button class="cancel" bindtap="dismiss">取消</button>
+      <button class="confirm" bindtap="confirmRemove">确认删除</button>
+    </view>
+  </view>
+</view>

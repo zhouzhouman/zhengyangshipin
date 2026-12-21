@@ -1,0 +1,13 @@
+.actions { display:flex; align-items:center; justify-content:flex-end }
+.action {
+  margin:0;
+  padding:0 24rpx;
+  font-size:25rpx;
+  line-height:68rpx;
+  border-radius:48rpx;
+  font-weight:500;
+}
+.action::after { border:none }
+.main { background:#85191c; color:#fff6df }
+.secondary { background:#f8eddd; color:#752024; margin-right:16rpx }
+.full .action { flex:1; font-size:29rpx; line-height:88rpx; font-weight:600 }

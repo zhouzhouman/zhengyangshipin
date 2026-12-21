@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "订单详情",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "greeting": "/components/greeting/index",
+    "order-lines": "/components/order-lines/index",
+    "order-actions": "/components/order-actions/index"
+  }
+}

@@ -1,0 +1,169 @@
+<view wx:if="{{error}}" class="panel center">{{error}}<button bindtap="load">重新加载</button></view>
+<view wx:elif="{{!ready}}" class="center">正在核验管理权限…</view>
+<view wx:elif="{{!permitted}}">
+  <view class="flow-banner"><view class="serif">绑定管理员微信</view><view class="flow-caption">仅限店铺管理员本人使用</view></view>
+  <view class="flow-body"><form class="paper" data-op="bind" bindsubmit="submit">
+    <view class="note">请在电脑管理端「账号与权限」生成一次性绑定码，有效期 5 分钟。普通顾客无需绑定。</view>
+    <input name="code" placeholder="12 位绑定码" maxlength="12"/>
+    <button form-type="submit" disabled="{{busy}}">绑定当前微信</button>
+  </form></view>
+</view>
+<view wx:else class="admin">
+  <view class="flow-banner">
+    <view class="serif">新春礼集 · 商家工作台</view>
+    <view class="flow-caption">微信用户 {{members}} 人　·　{{editor?'保存后礼盒资料立即生效':'下拉刷新店铺数据'}}</view>
+  </view>
+  <view class="flow-body">
+    <block wx:if="{{detail}}">
+      <view class="paper">
+        <view class="inline"><text class="section serif">{{detail.label}}</text><button class="plain" bindtap="load">返回订单列表</button></view>
+        <view class="warning" wx:if="{{detail.deadline}}">{{detail.pending?'核定运费':'确认到账'}}截止 {{detail.deadline}}</view>
+        <view class="note" wx:if="{{detail.cancelReason}}">{{detail.cancelReason}}</view>
+        <view class="note" selectable>{{detail.id}}　{{detail.created}}</view>
+        <view class="recipient" selectable>{{detail.recipient}}　{{detail.phone}}</view>
+        <view selectable>{{detail.destination}}</view>
+        <view class="note">备注　{{detail.remark || '无'}}</view>
+        <block wx:if="{{detail.gift}}">
+          <greeting gift="{{detail.gift}}"/>
+          <view class="warning">{{detail.gift.hidePrice?'包裹内请勿放价格单据':'允许附价格'}} · {{detail.gift.shipDate?'期望发货日 '+detail.gift.shipDate:'尽快发货'}}</view>
+        </block>
+        <view class="line inline" wx:for="{{detail.rows}}" wx:key="id"><text>{{item.name}} × {{item.count}}</text><text>¥{{item.amount}}</text></view>
+        <view class="line inline"><text>配送费用</text><text>{{detail.fee}}</text></view>
+        <view class="inline section"><text>{{detail.pending ? '商品小计' : '订单金额'}}</text><text>¥{{detail.amount}}</text></view>
+        <view wx:if="{{detail.reference}}" class="note" selectable>到账流水　{{detail.reference}}</view>
+        <view wx:if="{{detail.logistics}}" class="note" selectable>物流　{{detail.logistics.carrier}}　{{detail.logistics.tracking}}</view>
+        <view class="note inline" wx:for="{{detail.history}}" wx:key="title"><text>{{item.title}}</text><text>{{item.time}}</text></view>
+      </view>
+      <view wx:if="{{detail.status === '待付款'}}" class="paper">
+        <form wx:if="{{!detail.deadline}}" data-op="startTimer" bindsubmit="submit"><button disabled="{{busy}}" class="plain" form-type="submit">为旧订单启用倒计时</button></form>
+        <form wx:if="{{detail.pending}}" data-op="freight" bindsubmit="submit">
+          <view class="section serif">核定本单运费</view>
+          <input name="fee" type="digit" placeholder="配送费用（元）"/>
+          <button form-type="submit" disabled="{{busy}}">确认运费</button>
+        </form>
+        <form wx:else data-op="receipt" bindsubmit="submit">
+          <view class="section serif">登记收款</view>
+          <view class="note">仅登记已实际收到的款项。此操作不会收取款项。</view>
+          <input name="amount" type="digit" placeholder="实际到账金额（元）"/>
+          <input name="reference" placeholder="唯一到账流水号" maxlength="64"/>
+          <view class="inline line"><text>已核对商户账单并确认到账</text><switch name="verified" color="#85191c"/></view>
+          <button form-type="submit" disabled="{{busy}}">登记已收款</button>
+        </form>
+        <form data-op="cancel" bindsubmit="submit"><button class="plain cancel" disabled="{{busy}}" form-type="submit">取消未付款订单</button></form>
+      </view>
+      <form wx:if="{{detail.status === '待发货'}}" class="paper" data-op="ship" bindsubmit="submit">
+        <view class="section serif">登记发货</view>
+        <input name="carrier" placeholder="物流公司" maxlength="40"/>
+        <input name="tracking" placeholder="物流单号" maxlength="50"/>
+        <button form-type="submit" disabled="{{busy}}">确认已交运</button>
+      </form>
+    </block>
+    <block wx:else>
+      <view class="paper inline tabs" wx:if="{{!editor}}">
+        <button class="{{panel === 'orders' ? '' : 'plain'}}" bindtap="switchPanel" data-panel="orders">订单管理</button>
+        <button class="{{panel === 'shelf' ? '' : 'plain'}}" bindtap="switchPanel" data-panel="shelf">礼盒与运费</button>
+        <button class="{{panel === 'stats' ? '' : 'plain'}}" bindtap="switchPanel" data-panel="stats">销售看板</button>
+      </view>
+      <block wx:if="{{panel === 'orders'}}">
+        <view class="paper">
+          <view class="inline">
+            <view wx:for="{{counts}}" wx:key="status" class="count {{status === item.status ? 'active' : ''}}" data-status="{{item.status}}" bindtap="filter">
+              <view class="section">{{item.count}}</view>{{item.status}}
+            </view>
+          </view>
+          <view class="inline search">
+            <input value="{{keyword}}" bindinput="search" bindconfirm="query" confirm-type="search" placeholder="订单号或礼盒名称" maxlength="64"/>
+            <button bindtap="query">搜索</button>
+            <button class="plain" bindtap="filter" data-status="全部">全部</button>
+          </view>
+        </view>
+        <view wx:if="{{!rows.length}}" class="center">暂无符合条件的订单</view>
+        <view class="paper" wx:for="{{rows}}" wx:key="id" bindtap="view" data-id="{{item.id}}" aria-role="button">
+          <view class="inline"><text class="tag">{{item.label}}</text><text class="tag" wx:if="{{item.isGift}}">赠礼 {{item.shipDate}}</text><text class="note">{{item.created}}</text></view>
+          <view class="warning" wx:if="{{item.deadline}}">{{item.pending?'核定运费':'确认到账'}}截止 {{item.deadline}}</view>
+          <view class="note">{{item.id}}</view>
+          <view class="line" wx:for="{{item.rows}}" wx:key="id" wx:for-item="line">{{line.name}} × {{line.count}}</view>
+          <view class="inline"><text class="section">¥{{item.amount}}{{item.pending ? ' + 待确认运费' : ''}}</text><text>查看详情　›</text></view>
+        </view>
+        <button wx:if="{{more}}" bindtap="more" loading="{{busy}}">加载更多</button>
+      </block>
+      <block wx:elif="{{panel==='stats' && stats}}">
+        <view class="paper">
+          <view class="inline periods">
+            <button wx:for="{{periods}}" wx:key="*this" data-days="{{item}}" class="{{days===item?'':'plain'}}" bindtap="period">{{item===1?'今日':'近'+item+'天'}}</button>
+          </view>
+          <view class="note">实收金额（含运费 ¥{{stats.shipping}}）</view>
+          <view class="total">¥{{stats.total}}</view>
+          <view class="inline line">
+            <view><view class="section">{{stats.paid}} 单</view>已收款</view>
+            <view><view class="section">{{stats.boxes}} 盒</view>销量</view>
+            <view><view class="section">¥{{stats.average}}</view>客单价</view>
+          </view>
+          <view class="note">同期下单 {{stats.created}} 笔，已收款赠礼 {{stats.gifts}} 笔。按北京时间统计，销售以登记到账为准。</view>
+        </view>
+        <view class="paper">
+          <view class="section serif">礼盒销量排行</view>
+          <view class="note" wx:if="{{!stats.ranking.length}}">暂无销量</view>
+          <view class="line inline" wx:for="{{stats.ranking}}" wx:key="id">
+            <text class="rank">{{index+1}}　{{item.name}}</text><text>{{item.boxes}} 盒 · ¥{{item.value}}</text>
+          </view>
+        </view>
+        <view class="paper">
+          <view class="section serif">每日实收</view>
+          <view class="inline daily" wx:for="{{stats.trend}}" wx:key="date">
+            <text>{{item.day}}</text><progress percent="{{item.pct}}" activeColor="#85191c" backgroundColor="#f5e8d6" stroke-width="7"/>
+            <text>{{item.paid}} 单　¥{{item.value}}</text>
+          </view>
+        </view>
+      </block>
+      <form class="paper editor" wx:elif="{{editor}}" data-op="product" bindsubmit="submit">
+        <view class="inline"><text class="section serif">{{editor.id?'编辑礼盒':'新增礼盒'}}</text><button class="plain" disabled="{{busy}}" bindtap="closeEditor">取消</button></view>
+        <view class="inline">
+          <image wx:if="{{chosenPhoto || editor.photoUrl}}" class="cover" src="{{chosenPhoto || editor.photoUrl}}" mode="aspectFit"/>
+          <button class="plain" bindtap="choosePhoto" disabled="{{busy}}">选择封面图　›</button>
+        </view>
+        <view class="note">支持 JPG、PNG 和 WebP，最大 5 MB</view>
+        <input name="name" value="{{editor.name}}" maxlength="40" placeholder="礼盒名称"/>
+        <input name="description" value="{{editor.description}}" maxlength="80" placeholder="货架简介"/>
+        <textarea name="introduction" value="{{editor.introduction}}" maxlength="500" placeholder="礼盒详情介绍"/>
+        <textarea class="lines" name="items" value="{{editor.lines}}" maxlength="5050" placeholder="礼盒清单，每行一件，可填写品牌、名称及规格"/>
+        <label class="inline">售价（元）<input name="price" type="digit" value="{{editor.amount}}" placeholder="售价"/></label>
+        <label class="inline">可售库存<input name="stock" type="number" value="{{editor.available}}" placeholder="留空不限制库存"/></label>
+        <label class="inline">上架 <switch name="listed" checked="{{editor.listed}}" color="#85191c"/></label>
+        <button class="save" form-type="submit" disabled="{{busy}}" loading="{{busy}}">保存礼盒</button>
+      </form>
+      <block wx:else>
+        <button class="new" bindtap="editProduct">＋ 新增礼盒</button>
+        <view class="paper" wx:for="{{products}}" wx:key="id">
+          <view class="inline">
+            <image wx:if="{{item.photoUrl}}" class="cover" src="{{item.photoUrl}}" mode="aspectFit"/>
+            <view class="rank">
+              <view class="section serif">{{item.name}}</view>
+              <view class="note">¥{{item.amount}} · {{item.archived?'已删除':!item.listed?'已下架':item.stock===0?'已售罄':'在售'}}</view>
+              <view class="note">库存 {{item.stock===null?'不限':item.available}}</view>
+            </view>
+          </view>
+          <view class="line inline">
+            <form data-id="{{item.id}}" data-op="{{item.archived?'restore':'archive'}}" bindsubmit="submit">
+              <button form-type="submit" class="plain" disabled="{{busy}}">{{item.archived?'恢复为下架':'删除'}}</button>
+            </form>
+            <button class="edit" wx:if="{{!item.archived}}" data-id="{{item.id}}" bindtap="editProduct">编辑礼盒</button>
+          </view>
+        </view>
+        <form class="paper" data-op="fee" bindsubmit="submit">
+          <view class="section serif">每单运费</view>
+          <view class="note">留空需逐单核定，填 0 表示免运费。仅影响新订单。</view>
+          <input name="fee" type="digit" value="{{fee}}" placeholder="运费（元）"/>
+          <button form-type="submit" disabled="{{busy}}">保存运费</button>
+        </form>
+        <form class="paper" data-op="timers" bindsubmit="submit">
+          <view class="section serif">超时自动取消</view>
+          <view class="note">超时未处理将取消并退回库存。下次计时生效，人工收款请留足对账时间。</view>
+          <label class="inline">核运费（分钟）<input name="freightMinutes" type="number" value="{{freightMinutes}}"/></label>
+          <label class="inline">核到账（分钟）<input name="payMinutes" type="number" value="{{payMinutes}}"/></label>
+          <button form-type="submit" disabled="{{busy}}">保存时限</button>
+        </form>
+      </block>
+    </block>
+  </view>
+</view>

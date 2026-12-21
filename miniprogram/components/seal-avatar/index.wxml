@@ -1,0 +1,6 @@
+<image wx:if="{{src}}" class="seal portrait" mode="aspectFill" src="{{src}}" aria-label="个人头像"/>
+<view wx:else class="seal {{avatar.id}} {{small ? 'small' : ''}}" aria-label="{{avatar.label}}">
+  <view class="border">
+    <view class="stamp">{{avatar.mark}}</view>
+  </view>
+</view>

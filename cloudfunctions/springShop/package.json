@@ -1,0 +1,15 @@
+{
+  "name": "spring-shop",
+  "private": true,
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@cloudbase/node-sdk": "3.19.1",
+    "wx-server-sdk": "4.0.3"
+  },
+  "overrides": {
+    "@cloudbase/database": "1.5.1",
+    "axios": "1.22.0",
+    "fast-xml-parser": "5.12.1"
+  }
+}

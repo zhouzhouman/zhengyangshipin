@@ -1,0 +1,55 @@
+<view class="flow-banner account">
+  <view class="inline identity" data-id="profile" bindtap="open" hover-class="pressed"
+    aria-role="button" aria-label="{{profileError ? '资料读取失败，点击查看' : (logged ? nickname + '，编辑个人资料' : '微信登录')}}">
+    <seal-avatar avatar="{{avatar}}" src="{{avatarSrc}}"/>
+    <view class="intro">
+      <view class="serif nickname">{{profileError ? '资料读取失败' : nickname}}</view>
+      <view class="flow-caption">{{logged ? (admin ? '新春礼集 · 商家管理员' : '新春礼集 · 微信已登录') : '登录后查看订单与地址'}}</view>
+    </view>
+    <view class="edit">{{profileError ? '点此重试' : logged ? '编辑资料' : '微信登录'}} <text>›</text></view>
+  </view>
+</view>
+<view class="flow-body me">
+  <view class="paper orders">
+    <view class="inline entry" bindtap="orders" hover-class="pressed" aria-role="button">
+      <view class="serif">我的订单</view>
+      <view class="inline all">全部订单<text class="chevron">›</text></view>
+    </view>
+    <view class="inline shortcuts">
+      <view class="shortcut" wx:for="{{counts}}" wx:key="status" data-status="{{item.status}}"
+        bindtap="orders" hover-class="pressed" aria-role="button"
+        aria-label="{{orderError ? item.status : item.status + '订单 ' + item.count + ' 笔'}}">
+        <view class="symbol">
+          <image wx:if="{{!missing[item.status]}}" src="{{item.icon}}" mode="aspectFit"
+            data-id="{{item.status}}" binderror="missingIcon" aria-hidden="true"/>
+          <view wx:else class="ornament"></view>
+          <text class="badge" wx:if="{{!orderError && item.count}}">{{item.count > 99 ? '99+' : item.count}}</text>
+        </view>
+        <view>{{item.status}}</view>
+      </view>
+    </view>
+    <view class="retry" wx:if="{{orderError}}" bindtap="loadUser" aria-role="button">数量暂不可用，点此重试</view>
+  </view>
+  <view class="paper menu">
+    <view class="service" wx:for="{{services}}" wx:key="id" data-id="{{item.id}}"
+      bindtap="open" aria-role="button" hover-class="pressed">
+      <view class="symbol">
+        <image wx:if="{{!missing[item.id]}}" src="{{item.icon}}" mode="aspectFit"
+          data-id="{{item.id}}" binderror="missingIcon" aria-hidden="true"/>
+        <view wx:else class="ornament"></view>
+      </view>
+      <view class="inline row">
+        <view class="label">{{item.title}}</view>
+        <text class="detail" wx:if="{{item.id === 'addresses'}}">{{addressHint}}</text>
+        <text class="detail" wx:elif="{{item.id === 'support'}}">常见问题与微信客服</text>
+        <text class="chevron">›</text>
+      </view>
+    </view>
+  </view>
+  <view class="paper inline merchant" wx:if="{{logged}}" bindtap="manage" aria-role="button">
+    <view class="label">商家管理</view>
+    <text class="detail">{{admin ? '进入工作台' : '绑定管理员微信'}}</text><text class="chevron">›</text>
+  </view>
+  <button class="browse" bindtap="shop">浏览新春礼盒</button>
+  <button wx:if="{{logged}}" class="logout" bindtap="signOut">退出登录</button>
+</view>

@@ -1,0 +1,25 @@
+.line {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:26rpx 0;
+  border-bottom:1rpx solid #eee0d0;
+}
+.picture {
+  width:176rpx;
+  height:116rpx;
+  flex-shrink:0;
+  border-radius:12rpx;
+  overflow:hidden;
+  color:#ffe2aa;
+  background:#911a1a;
+  text-align:center;
+  line-height:116rpx;
+}
+.seal { font:600 46rpx "Songti SC","SimSun",serif }
+.photo { display:block; width:100%; height:100% }
+.info { flex:1; min-width:0; margin:0 18rpx }
+.name { font-size:29rpx; font-weight:500; color:#40271f;overflow-wrap:anywhere }
+.arrow { color:#9d7148; margin-left:4rpx }
+.units { color:#856c58; font-size:25rpx; margin-top:10rpx }
+.amount { color:#85191c; font-size:29rpx; font-weight:600; overflow-wrap:anywhere; max-width:190rpx }

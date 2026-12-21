@@ -1,0 +1,38 @@
+<view wx:if="{{error}}" class="panel center">
+  {{error}}<button bindtap="load">重新加载</button>
+</view>
+<view wx:elif="{{ready}}" class="flow-page">
+  <view class="flow-banner">
+    <view class="serif">{{selecting ? '这份心意送到哪里？' : '我的地址簿'}}</view>
+    <view class="flow-caption">{{selecting ? '轻点地址用于本次订单' : '常用地址随微信账号同步'}}</view>
+  </view>
+  <view class="flow-body">
+    <view wx:if="{{!items.length}}" class="paper empty-book">
+      <view class="seal serif">寄</view>
+      <view class="serif">还没有收货地址</view>
+      <view class="note">添加第一条地址后，会自动设为默认地址。</view>
+    </view>
+    <view wx:for="{{items}}" wx:key="id" class="paper entry {{selecting && item.id === selectedId ? 'current' : ''}}">
+      <view class="recipient" bindtap="choose" data-id="{{item.id}}" aria-role="button">
+        <view class="inline">
+          <view class="person">{{item.name}}<text class="mobile">{{item.phone}}</text></view>
+          <text wx:if="{{selecting && item.id === selectedId}}" class="tag">本单已选</text>
+          <text wx:elif="{{selecting}}" class="choose">选择 ›</text>
+          <text wx:else class="chevron">›</text>
+        </view>
+        <view class="destination">{{item.region[0]}} {{item.region[1]}} {{item.region[2]}} {{item.detail}}</view>
+      </view>
+      <view class="tools inline">
+        <view wx:if="{{item.isDefault}}" class="default"><text class="circle marked">✓</text>默认地址</view>
+        <view wx:else class="default muted" data-id="{{item.id}}" bindtap="makeDefault" aria-role="button">
+          <text class="circle"></text>设为默认
+        </view>
+        <button class="small" bindtap="edit" data-id="{{item.id}}">编辑</button>
+        <button class="small remove" bindtap="remove" data-id="{{item.id}}">删除</button>
+      </view>
+    </view>
+  </view>
+  <view class="flow-dock">
+    <button class="primary" bindtap="edit" disabled="{{busy}}">＋ 新增收货地址</button>
+  </view>
+</view>

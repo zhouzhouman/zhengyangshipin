@@ -1,0 +1,7 @@
+<view wx:if="{{gift}}" class="card {{gift.style==='阖家团圆'?'cream':gift.style==='万事如意'?'jade':''}}">
+  <view class="border">
+    <view class="title">{{gift.style}}</view>
+    <view class="copy" selectable>{{gift.message || '写下你想送出的祝福'}}</view>
+    <view class="signature" wx:if="{{gift.sender}}">{{gift.sender}}</view>
+  </view>
+</view>

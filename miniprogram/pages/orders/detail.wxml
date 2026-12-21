@@ -1,0 +1,73 @@
+<view wx:if="{{error}}" class="panel center">
+  <view>{{error}}</view>
+  <button bindtap="load">重新加载</button>
+  <button class="link" bindtap="orders">返回我的订单</button>
+</view>
+<view wx:elif="{{!order}}" class="center">正在读取订单…</view>
+<view wx:else class="flow-page">
+  <view class="flow-banner">
+    <view class="inline">
+      <text class="serif">{{order.label}}</text>
+      <text class="local">新春礼集</text>
+    </view>
+    <view class="flow-caption">{{order.caption}}</view>
+  </view>
+  <view class="flow-body">
+    <view class="paper" wx:if="{{order.deadline}}">
+      <view class="inline section"><text>{{order.pending?'等待核定运费':'等待确认到账'}}</text><text>{{countdown}}</text></view>
+      <view class="note">{{order.deadline}} 前商家未{{order.pending?'核定运费':'登记到账'}}，订单将自动取消。如已付款，请及时联系商家。</view>
+    </view>
+    <view class="paper" wx:if="{{order.gift}}">
+      <view class="section serif">新春赠礼</view>
+      <greeting gift="{{order.gift}}"/>
+      <view class="note">{{order.gift.hidePrice?'包裹内隐藏价格':'允许显示价格'}} · {{order.gift.shipDate?'期望发货日 ' + order.gift.shipDate:'尽快发货'}}</view>
+    </view>
+    <view class="paper" wx:if="{{order.logistics}}">
+      <view class="section serif">配送信息</view>
+      <view class="inline meta"><text>物流公司</text><text>{{order.logistics.carrier}}</text></view>
+      <view class="inline meta"><text>物流单号</text><text selectable class="code">{{order.logistics.tracking}}</text></view>
+    </view>
+    <view class="paper address">
+      <view class="inline">
+        <view class="person">{{order.recipient}}<text class="mobile">{{showPhone ? order.phone : order.maskedPhone}}</text></view>
+        <button class="plain" bindtap="togglePhone">{{showPhone ? '隐藏号码' : '显示号码'}}</button>
+      </view>
+      <view class="destination">{{order.destination}}</view>
+    </view>
+    <view class="paper">
+      <view class="inline">
+        <view class="section serif">礼盒明细</view>
+        <text class="fine">共 {{order.count}} 盒</text>
+      </view>
+      <order-lines rows="{{order.rows}}" links="{{true}}"/>
+      <view class="inline charge"><text>商品金额</text><text>¥{{order.goods}}</text></view>
+      <view class="inline charge"><text>配送费用</text><text>{{order.fee}}</text></view>
+      <view class="inline sum">
+        <text>订单金额</text><text>¥{{order.amount}}{{order.pending ? ' + 待确认运费' : ''}}</text>
+      </view>
+    </view>
+    <view class="paper">
+      <view class="section serif">订单信息</view>
+      <view class="inline meta">
+        <text>订单号</text><text selectable class="code">{{order.id}}</text>
+        <button class="plain copy" bindtap="copyId">复制</button>
+      </view>
+      <view class="inline meta"><text>创建时间</text><text>{{order.created}}</text></view>
+      <view class="inline meta"><text>下单方式</text><text>{{order.source}}</text></view>
+      <view class="meta remark"><text>买家备注</text><text selectable class="message">{{order.remark || '无'}}</text></view>
+    </view>
+    <view class="paper">
+      <view class="section serif">订单进度</view>
+      <view class="timeline">
+        <view class="event inline {{index === 0 ? 'latest' : ''}}" wx:for="{{order.history}}" wx:key="title">
+          <text>{{item.title}}</text><text class="time">{{item.time}}</text>
+        </view>
+      </view>
+
+    </view>
+    <button class="link" bindtap="orders">返回我的订单　›</button>
+  </view>
+  <view class="flow-dock">
+    <order-actions order-id="{{order.id}}" status="{{order.status}}" detailed="{{true}}" bind:updated="updated" bind:removed="orders"/>
+  </view>
+</view>

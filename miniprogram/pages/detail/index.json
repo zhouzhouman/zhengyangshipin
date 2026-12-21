@@ -1,0 +1,4 @@
+{
+  "navigationBarTitleText":"礼盒详情",
+  "usingComponents":{"product-detail":"/components/product-detail/index"}
+}

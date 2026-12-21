@@ -1,0 +1,66 @@
+<view wx:if="{{loading}}" class="center">正在加载礼盒…</view>
+<view wx:elif="{{error}}" class="panel center">
+  <view>{{error}}</view>
+  <button bindtap="loadGift">重新加载</button>
+  <button class="secondary" bindtap="browse">浏览其他礼盒</button>
+</view>
+<view wx:elif="{{product}}" class="detail">
+  <view class="stage">
+    <view class="frame">
+      <image wx:if="{{photo}}" class="photo" src="{{photo}}" mode="aspectFit"
+        bindtap="enlarge" binderror="failed" aria-role="button" aria-label="放大{{product.name}}图片"/>
+      <view wx:else class="placeholder serif">礼</view>
+      <button wx:if="{{photo}}" class="expand" bindtap="enlarge" aria-label="查看大图">
+        <view class="corners"></view>
+      </button>
+    </view>
+  </view>
+
+  <view class="summary">
+    <view class="row">
+      <view class="name serif">{{product.name}}</view>
+      <view class="price">¥ <text class="digits">{{product.unitPrice}}</text></view>
+    </view>
+    <view class="intro">{{product.introduction}}</view>
+    <view class="note" wx:if="{{product.stock !== null}}">{{product.stock ? '可售 ' + product.stock + ' 盒' : '暂时售罄'}}</view>
+    <view class="row quantity">
+      <view>
+        <view class="label">购买数量</view>
+        <view class="subtotal">小计 <text class="amount">¥{{amount}}</text></view>
+      </view>
+      <quantity-stepper value="{{count}}" bind:change="changeCount"/>
+    </view>
+  </view>
+
+  <view class="contents">
+    <view class="title serif">礼盒清单</view>
+    <view class="line" wx:for="{{product.lines}}" wx:key="number">
+      <text class="serial">{{item.number}}</text>
+      <text class="item-name">{{item.name}}</text>
+      <text class="maker" wx:if="{{item.brand}}">{{item.brand}}</text>
+    </view>
+  </view>
+  <button class="browse" bindtap="browse">浏览其他礼盒　›</button>
+
+  <view class="dock row">
+    <button class="cart" bindtap="openCart" aria-label="查看购物车">
+      <image class="cart-icon" src="{{cartIcon}}" mode="aspectFit"/>
+      <text class="badge" wx:if="{{badge}}">{{badge}}</text>
+      <view>购物车</view>
+    </button>
+    <button class="action secondary" disabled="{{product.stock === 0}}" bindtap="addGift">加入购物车</button>
+    <button class="action" disabled="{{product.stock === 0}}" bindtap="buyNow">立即购买</button>
+  </view>
+
+  <view wx:if="{{zoomed}}" class="viewer" catchtouchmove="noop">
+    <movable-area class="canvas" scale-area>
+      <movable-view class="canvas" direction="all" scale scale-min="1" scale-max="4" bindtap="shrink">
+        <image class="canvas" src="{{photo}}" mode="aspectFit" binderror="failed"/>
+      </movable-view>
+    </movable-area>
+    <view class="tools row">
+      <text>双指缩放，拖动查看</text>
+      <button class="secondary shrink" bindtap="shrink">返回详情</button>
+    </view>
+  </view>
+</view>

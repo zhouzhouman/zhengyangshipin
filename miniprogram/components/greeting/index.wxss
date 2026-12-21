@@ -1,0 +1,8 @@
+.card{margin:24rpx 0 16rpx;background:radial-gradient(circle at 80% 0,#a33729,#721015);color:#ffebba;padding:12rpx;border-radius:18rpx;font:30rpx/1.8 "Songti SC","SimSun",serif;overflow-wrap:anywhere}
+.cream{background:linear-gradient(120deg,#fff6e5,#f5dca9);color:#862319}
+.jade{background:linear-gradient(115deg,#163f38,#266255);color:#fff0ce}
+.border{border:3rpx double #d2a765;border-radius:12rpx;padding:32rpx}
+.title{text-align:center;letter-spacing:8rpx;font-size:40rpx;font-weight:600}
+.title::before,.title::after{content:"◆";font-size:16rpx;margin:0 12rpx;vertical-align:middle}
+.copy{margin:22rpx 0;white-space:pre-wrap}
+.signature{text-align:right;font-size:28rpx}

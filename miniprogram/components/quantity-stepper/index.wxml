@@ -1,0 +1,5 @@
+<view class="stepper">
+  <button class="step {{value <= 1 ? 'muted' : ''}}" disabled="{{value <= 1}}" data-delta="-1" bindtap="change" aria-label="减少一盒">−</button>
+  <text class="value">{{value}}</text>
+  <button class="step" data-delta="1" bindtap="change" aria-label="增加一盒">＋</button>
+</view>

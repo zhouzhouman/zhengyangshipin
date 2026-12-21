@@ -1,0 +1,62 @@
+import { deleteOrder, reorder, updateOrder } from '../../api/index'
+import { isClosed, isStatus, OrderAction, OrderStatus } from '../../services/orders'
+import { notifyError } from '../../utils/feedback'
+
+type Command = OrderAction | 'again' | 'remove' | 'support'
+const primary: Record<OrderStatus, Command> = {
+  待付款: 'cancel', 待发货: 'support', 待收货: 'receive', 已完成: 'again', 已取消: 'again'
+}
+const prompts = {
+  receive: { label:'确认收货', title:'确认已收到礼盒？', content:'请确认已签收并核对商品，确认后订单将完成。' },
+  cancel: { label:'取消订单', title:'取消这笔订单？', content:'取消后将释放预留库存，订单可在已取消列表中查看。' },
+  again: { label:'再买一单', title:'将礼盒加入购物车？', content:'按原数量加入购物车，价格及库存以当前商品为准。' },
+  remove: { label:'移除记录', title:'从我的订单移除？', content:'移除后无法在列表中查看，商家仍会保留必要的交易记录。' },
+  support: { label:'联系客服', title:'', content:'' }
+}
+Component({
+  properties: { orderId:String, status:String, detailed:Boolean },
+  data: { busy:false, label:'', closed:false },
+  observers: {
+    status(status:string) {
+      if (isStatus(status)) this.setData({ label: prompts[primary[status]].label, closed:isClosed(status) })
+    }
+  },
+  methods: {
+    contact() { wx.navigateTo({url:'/pages/me/support'}) },
+    request(e:WechatMiniprogram.TouchEvent) {
+      const { busy,status,orderId }=this.data
+      if (busy || !isStatus(status) || !orderId) return
+      const command = e.currentTarget.dataset.secondary ? 'remove' : primary[status]
+      if (command==='support') { wx.navigateTo({url:'/pages/me/support'}); return }
+      const prompt=prompts[command]
+      this.setData({busy:true})
+      wx.showModal({
+        title:prompt.title,content:prompt.content,confirmColor:'#85191c',cancelText:'返回',
+        confirmText:command==='again'?'加入':prompt.label,
+        success: result => {
+          if (result.confirm) this.execute(orderId,command)
+          else this.setData({busy:false})
+        },
+        fail:()=>this.setData({busy:false})
+      })
+    },
+    async execute(id:string,command:Exclude<Command,'support'>) {
+      try {
+        if (command==='again') {
+          await reorder(id)
+          wx.switchTab({url:'/pages/cart/index'})
+        } else if (command==='remove') {
+          await deleteOrder(id)
+          this.triggerEvent('removed')
+        } else {
+          const order=await updateOrder(id,command)
+          this.triggerEvent('updated')
+          wx.showToast({ title:'订单'+order.status,icon:'none' })
+        }
+      } catch (error) {
+        notifyError(error,'操作失败，请刷新重试')
+        this.triggerEvent('updated')
+      } finally { this.setData({busy:false}) }
+    }
+  }
+})

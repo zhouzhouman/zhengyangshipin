@@ -1,0 +1,17 @@
+<view class="flow-banner">
+  <view class="serif">{{document.title}}</view>
+  <view class="flow-caption">新春年货礼盒商城</view>
+</view>
+<view class="flow-body reading">
+  <view class="paper article">
+    <view class="summary">{{document.summary}}</view>
+    <view wx:for="{{document.sections}}" wx:key="title" class="clause">
+      <view class="serif subtitle"><text class="num">{{index + 1}}</text>{{item.title}}</view>
+      <text class="copy" selectable>{{item.text}}</text>
+    </view>
+  </view>
+  <view class="inline more">
+    <button class="link" bindtap="switchDocument">查看{{otherTitle}}　›</button>
+    <button class="link" bindtap="support">联系客服　›</button>
+  </view>
+</view>

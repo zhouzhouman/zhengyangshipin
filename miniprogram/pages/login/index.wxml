@@ -1,0 +1,39 @@
+<view class="flow-banner welcome">
+  <view class="stamp serif">礼</view>
+  <view class="serif">新春礼集</view>
+  <view class="flow-caption">好礼有心意，团圆有好年</view>
+</view>
+<view class="flow-body">
+  <view class="paper login">
+    <view class="serif heading">微信登录</view>
+    <view class="note" wx:if="{{checking}}">正在确认账号…</view>
+    <view class="note" wx:elif="{{unavailable}}">头像和昵称选项暂未加载，可直接登录或<text class="retry" bindtap="checkAccount">重试</text></view>
+    <view class="note" wx:elif="{{choose}}">可选用微信头像和昵称，登录时一起保存。</view>
+    <view class="note" wx:else>登录后可查看订单，管理收货地址。</view>
+    <form bindsubmit="enter">
+      <view wx:if="{{choose}}" class="fields">
+        <view class="inline avatar-row">
+          <button class="portrait" open-type="chooseAvatar" bindchooseavatar="chooseAvatar"
+            disabled="{{busy || preparing}}" aria-label="选择微信头像">
+            <image class="photo" wx:if="{{avatarSrc}}" src="{{avatarSrc}}" mode="aspectFill"/>
+            <view class="photo placeholder" wx:else></view>
+            <text>{{preparing ? '正在处理…' : avatarSrc ? '更换头像' : '选择微信头像'}}</text>
+            <text wx:if="{{!avatarSrc}}" class="chevron">›</text>
+          </button>
+          <button wx:if="{{avatarSrc}}" class="clear" bindtap="clearAvatar" disabled="{{busy || preparing}}">移除</button>
+        </view>
+        <label class="inline field">
+          <text>昵称</text>
+          <input class="nickname" name="nickname" type="nickname" maxlength="{{nicknameLimit}}"
+            bindinput="input" bindnicknamereview="review" placeholder="点此选择微信昵称" placeholder-class="hint"
+            disabled="{{busy}}" cursor-spacing="100" confirm-type="done" aria-label="微信昵称"/>
+        </label>
+        <canvas type="2d" id="portraitCanvas" class="canvas" aria-hidden="true"></canvas>
+      </view>
+      <view class="warning" wx:if="{{error}}" aria-live="polite">{{error}}</view>
+      <button class="primary" form-type="submit" loading="{{busy}}" disabled="{{busy || preparing || checking}}">同意并微信登录</button>
+    </form>
+    <view class="note policies">登录前请阅读<navigator url="/pages/me/policy?doc=agreement">《用户协议》</navigator>与<navigator url="/pages/me/policy?doc=privacy">《隐私政策》</navigator></view>
+    <button class="link" bindtap="back" disabled="{{busy}}">暂不登录，继续浏览</button>
+  </view>
+</view>

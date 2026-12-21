@@ -1,0 +1,11 @@
+<view class="line" wx:for="{{rows}}" wx:key="id" data-id="{{item.id}}" bindtap="open">
+  <view class="picture">
+    <image wx:if="{{item.photo && !failedIds[item.id]}}" class="photo" mode="aspectFit" src="{{item.photo}}" data-id="{{item.id}}" binderror="failed" aria-label="{{item.name}}"/>
+    <text wx:else class="seal">礼</text>
+  </view>
+  <view class="info">
+    <view class="name">{{item.name}}<text class="arrow" wx:if="{{links}}"> ›</text></view>
+    <view class="units">¥{{item.unit}} × {{item.count}} 盒</view>
+  </view>
+  <text class="amount">¥{{item.amount}}</text>
+</view>

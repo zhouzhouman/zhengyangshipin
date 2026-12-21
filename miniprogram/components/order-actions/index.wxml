@@ -1,0 +1,5 @@
+<view class="actions {{detailed ? 'full' : ''}}" wx:if="{{label}}">
+  <button class="action secondary" wx:if="{{closed && detailed}}" disabled="{{busy}}" data-secondary="{{true}}" bindtap="request">移除记录</button>
+  <button class="action secondary" wx:if="{{status==='待付款' && detailed}}" disabled="{{busy}}" bindtap="contact">联系客服</button>
+  <button class="action main" disabled="{{busy}}" bindtap="request">{{label}}</button>
+</view>

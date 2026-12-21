@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "确认订单",
+  "usingComponents": {
+    "greeting": "/components/greeting/index",
+    "quantity-stepper": "/components/quantity-stepper/index",
+    "order-lines": "/components/order-lines/index"
+  }
+}

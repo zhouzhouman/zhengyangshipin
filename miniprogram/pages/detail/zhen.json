@@ -1,0 +1,4 @@
+{
+  "navigationBarTitleText": "新春礼集",
+  "usingComponents": { "product-detail": "/components/product-detail/index" }
+}

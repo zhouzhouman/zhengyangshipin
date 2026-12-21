@@ -1,0 +1,29 @@
+@import "../../styles/flow.wxss";
+.admin {padding-bottom:calc(52rpx + env(safe-area-inset-bottom))}
+.paper {display:block; overflow-wrap:anywhere}
+.section {font-size:31rpx;font-weight:600;color:var(--wine)}
+input {box-sizing:border-box;height:84rpx;padding:0 22rpx;background:#f9f3e9;border-radius:14rpx;margin:22rpx 0;font-size:27rpx}
+label input {width:360rpx}
+button {line-height:80rpx;font-size:28rpx}
+.plain {background:transparent;color:var(--wine)}
+.tabs {display:flex;padding:12rpx 14rpx}
+.tabs button {flex:1}
+.count {flex:1;text-align:center;font-size:24rpx;padding:8rpx 0}
+.active {background:#f8eddd;border-radius:10rpx}
+.line {padding:20rpx 0;border-top:1rpx solid #f0e2d2;margin-top:16rpx}
+.recipient {margin:28rpx 0 8rpx;font-weight:600}
+.cancel {margin:22rpx auto 0}
+.search {margin-top:24rpx}
+.search input {flex:1;min-width:0;margin:0 18rpx 0 0}
+.search button {font-size:26rpx;padding:0 18rpx}
+.editor textarea{box-sizing:border-box;width:100%;padding:20rpx;background:#f9f3e9;border-radius:14rpx;margin:22rpx 0;height:182rpx;font-size:27rpx}
+.editor .lines{height:330rpx}
+.save{margin-top:36rpx}
+.cover{width:210rpx;height:140rpx;border-radius:12rpx;margin-right:24rpx}
+.edit{padding:0 32rpx}
+.new{margin-bottom:22rpx}
+.periods button{width:24%;font-size:26rpx}
+.total{font:600 62rpx Georgia;color:var(--wine);margin:12rpx 0 24rpx}
+.rank{flex:1;min-width:0;padding-right:18rpx}
+.daily{font-size:25rpx;margin:20rpx 0}
+.daily progress{flex:1;margin:0 20rpx}

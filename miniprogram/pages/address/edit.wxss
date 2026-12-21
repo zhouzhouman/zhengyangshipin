@@ -1,0 +1,16 @@
+@import "../../styles/flow.wxss";
+
+.form { padding:0 32rpx }
+.field {
+  display:flex;
+  align-items:center;
+  min-height:108rpx;
+  border-bottom:1rpx solid #eee0d0;
+}
+.key { width:156rpx; color:#50352a; font-size:28rpx; font-weight:500 }
+.value { flex:1; min-width:0; font-size:28rpx; padding:18rpx 0; line-height:1.65 }
+.field .hint { color:#9c8777 }
+.long { align-items:flex-start; padding:30rpx 0; border-bottom:none }
+.long .value { padding:0; height:168rpx; width:100% }
+.default-options { flex:1; padding-right:16rpx }
+.default-options .note { font-size:23rpx; margin-top:6rpx }

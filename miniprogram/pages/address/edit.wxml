@@ -1,0 +1,45 @@
+<view wx:if="{{error}}" class="panel center">
+  {{error}}<button bindtap="load">重新加载</button>
+</view>
+<view wx:elif="{{ready}}" class="flow-page">
+  <view class="flow-banner">
+    <view class="serif">收货信息</view>
+    <view class="flow-caption">请准确填写收货人、电话和配送地址</view>
+  </view>
+  <view class="flow-body">
+    <view class="paper form">
+      <label class="field">
+        <text class="key">收货人</text>
+        <input class="value" value="{{form.name}}" data-field="name" bindinput="input" placeholder="填写收货人姓名" maxlength="30" placeholder-class="hint"/>
+      </label>
+      <label class="field">
+        <text class="key">手机号码</text>
+        <input class="value" type="number" value="{{form.phone}}" data-field="phone" bindinput="input" placeholder="11 位手机号码" maxlength="11" placeholder-class="hint"/>
+      </label>
+      <picker mode="region" value="{{form.region}}" bindchange="regionChanged">
+        <view class="field">
+          <text class="key">所在地区</text>
+          <text class="value" wx:if="{{form.region.length}}">{{form.region[0]}} {{form.region[1]}} {{form.region[2]}}</text>
+          <text wx:else class="value hint">请选择省、市、区</text>
+          <text class="chevron">›</text>
+        </view>
+      </picker>
+      <view class="field long">
+        <text class="key">详细地址</text>
+        <textarea class="value" value="{{form.detail}}" data-field="detail" bindinput="input" maxlength="120"
+          placeholder="街道、小区、楼栋及门牌号" placeholder-class="hint" cursor-spacing="90" aria-label="详细地址"/>
+      </view>
+    </view>
+    <view class="paper inline">
+      <view class="default-options">
+        <view>设为默认地址</view>
+        <view class="note">{{lockedDefault ? (id ? '可在地址簿中更换默认地址' : '第一条收货地址将自动设为默认') : '结算时优先使用此地址'}}</view>
+      </view>
+      <switch checked="{{form.isDefault}}" disabled="{{lockedDefault}}" bindchange="toggleDefault" color="#85191c"/>
+    </view>
+    <view class="warning" wx:if="{{warning}}">{{warning}}</view>
+  </view>
+  <view class="flow-dock">
+    <button class="primary" bindtap="save" loading="{{saving}}" disabled="{{saving}}">{{use ? '保存并使用' : '保存地址'}}</button>
+  </view>
+</view>

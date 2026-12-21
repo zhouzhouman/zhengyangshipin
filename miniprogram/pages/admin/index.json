@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "商家管理",
+  "usingComponents":{"greeting":"/components/greeting/index"},
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

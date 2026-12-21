@@ -1,0 +1,28 @@
+<view class="flow-banner">
+  <view class="serif">礼盒选购帮助</view>
+  <view class="flow-caption">从挑选年礼到查看订单</view>
+</view>
+<view class="flow-body help">
+  <view class="paper faq">
+    <view class="section serif">常见问题</view>
+    <view wx:for="{{questions}}" wx:key="id" class="question">
+      <view class="inline prompt" data-id="{{item.id}}" bindtap="toggle" aria-role="button"
+        aria-label="{{item.title + (expanded === item.id ? '，收起解答' : '，展开解答')}}">
+        <text class="{{expanded === item.id ? 'active' : ''}}">{{item.title}}</text>
+        <view class="indicator {{expanded === item.id ? 'minus' : ''}}" aria-hidden="true"></view>
+      </view>
+      <view class="answer" wx:if="{{expanded === item.id}}">
+        <view>{{item.answer}}</view>
+        <button wx:if="{{item.link}}" class="follow" bindtap="follow" data-id="{{item.id}}">{{item.link}}　›</button>
+      </view>
+    </view>
+  </view>
+  <view class="paper contact">
+    <view class="section serif">微信客服</view>
+    <view class="note" wx:if="{{canContact}}">会话由微信提供，客服接待取决于小程序的客服配置。请勿发送手机号、收货地址或支付信息。</view>
+    <view class="note" wx:else>当前微信环境不支持客服会话。请在手机微信中打开小程序，或展开上方问题查看解答。</view>
+    <view wx:if="{{failed}}" class="warning">暂时无法打开会话，请稍后重试。</view>
+    <button wx:if="{{canContact}}" class="primary" open-type="contact" show-message-card="{{false}}"
+      binderror="contactFailed">{{failed ? '重新联系微信客服' : '联系微信客服'}}</button>
+  </view>
+</view>

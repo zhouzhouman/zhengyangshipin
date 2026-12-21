@@ -1,0 +1,53 @@
+<view wx:if="{{error}}" class="panel center">
+  {{error}}<button bindtap="load">重新加载</button>
+</view>
+<view wx:elif="{{!ready}}" class="center">正在读取个人资料…</view>
+<form wx:else bindsubmit="save">
+  <view class="flow-page">
+    <view class="flow-banner preview">
+      <block wx:if="{{cloud}}">
+        <button class="portrait" open-type="chooseAvatar" bindchooseavatar="chooseAvatar"
+          disabled="{{saving || preparing}}" aria-label="选择微信头像">
+          <seal-avatar avatar="{{avatar}}" src="{{avatarSrc}}"/>
+          <view class="portrait-label">{{preparing ? '正在处理…' : avatarSrc ? '更换头像' : '选择微信头像'}} <text>›</text></view>
+        </button>
+      </block>
+      <seal-avatar wx:else avatar="{{avatar}}"/>
+    </view>
+    <view class="flow-body">
+      <view class="paper">
+        <view class="inline heading-row">
+          <view class="section serif">我的昵称</view>
+          <button class="reset" bindtap="reset" disabled="{{saving || preparing}}">恢复默认</button>
+        </view>
+        <input class="input" name="nickname" type="{{cloud ? 'nickname' : 'text'}}" value="{{nickname}}"
+          bindinput="input" bindnicknamereview="review" maxlength="{{nicknameLimit}}" confirm-type="done"
+          placeholder="{{cloud ? '点此选择微信昵称或手动填写' : '填写昵称'}}" placeholder-class="hint"
+          disabled="{{saving}}" cursor-spacing="96" aria-label="昵称"/>
+        <view wx:if="{{cloud}}" class="note">可从键盘上方选择微信昵称，留空时使用「新春礼客」。</view>
+        <view class="warning" wx:if="{{warning}}" aria-live="polite">{{warning}}</view>
+      </view>
+      <view class="paper">
+        <view class="section serif">{{cloud ? '也可以使用印章头像' : '选择印章头像'}}</view>
+        <view class="inline options">
+          <view class="choice {{!avatarSrc && item.id === avatar.id ? 'chosen' : ''}}" wx:for="{{avatars}}" wx:key="id"
+            data-id="{{item.id}}" bindtap="choose" aria-role="button"
+            aria-label="{{item.label + (!avatarSrc && item.id === avatar.id ? '，已选中' : '')}}">
+            <view class="frame">
+              <seal-avatar avatar="{{item}}" small="{{true}}"/>
+              <view wx:if="{{!avatarSrc && item.id === avatar.id}}" class="tick" aria-hidden="true"></view>
+            </view>
+            <view>{{item.label}}</view>
+          </view>
+        </view>
+      </view>
+      <view class="note explanation">
+        保存后，头像和昵称仅用于本商城，微信资料不会改变。<navigator url="/pages/me/policy?doc=privacy">《隐私政策》</navigator>
+      </view>
+    </view>
+    <view class="flow-dock">
+      <button class="primary" form-type="submit" loading="{{saving}}" disabled="{{saving || preparing}}">保存资料</button>
+    </view>
+    <canvas wx:if="{{cloud}}" type="2d" id="portraitCanvas" class="canvas" aria-hidden="true"></canvas>
+  </view>
+</form>

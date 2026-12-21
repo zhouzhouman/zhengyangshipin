@@ -1,0 +1,12 @@
+node_modules/
+.build/
+*.log
+project.private.config.json
+.runtime/
+.env
+server/.env
+*.sqlite*
+*.db
+*.key
+desk-*.pem
+!cloudfunctions/springShop/desk-public.pem

@@ -1,0 +1,36 @@
+<view class="brand serif" style="padding-top:{{top}}px;height:{{height}}px">
+  <text class="seal">礼</text>新春礼集
+</view>
+<view class="hero" style="padding-top:{{top+height+6}}px">
+  <view class="orbit"></view>
+  <view class="stage">
+    <view class="copy">
+      <view class="headline serif">新春好礼，<view>礼赠美好</view></view>
+      <view class="sub">甄选年货礼盒，<view>把心意送给重要的人</view></view>
+      <button bindtap="shop">立即选购　›</button>
+    </view>
+    <swiper wx:if="{{slides.length}}" class="showcase" circular autoplay="{{playing}}"
+      interval="5200" duration="420" indicator-dots indicator-color="rgba(255,230,186,.34)" indicator-active-color="#f8d69e">
+      <swiper-item wx:for="{{slides}}" wx:key="id">
+        <view class="feature" data-id="{{item.id}}" bindtap="openGift" aria-role="button" aria-label="查看{{item.name}}">
+          <view class="frame">
+            <image wx:if="{{item.src}}" mode="aspectFit" src="{{item.src}}" binderror="failed" data-id="{{item.id}}"/>
+            <text wx:else class="serif">礼</text>
+          </view>
+          <view class="caption">{{item.name}}　›</view>
+        </view>
+      </swiper-item>
+    </swiper>
+  </view>
+</view>
+<view class="heading" id="selection">
+  <view class="title serif">精选新春礼盒</view>
+  <view class="note">臻选好礼，承载新春祝福</view>
+</view>
+<gift-list/>
+<view class="story">
+  <text class="seal serif">礼</text>
+  <view class="serif">让每一份心意，都值得被珍藏</view>
+  <view class="note">从一枚酥香的曲奇，到一把脆香的坚果，</view>
+  <view class="note">把团圆时想分享的滋味，装进一盒新春祝福。</view>
+</view>

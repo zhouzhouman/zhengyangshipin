@@ -1,0 +1,19 @@
+<view wx:if="{{error}}" class="panel center">{{error}}<button bindtap="refresh">重新加载</button></view>
+<view wx:elif="{{loaded && !cards.length}}" class="center note">暂时没有在售礼盒</view>
+<view wx:for="{{cards}}" wx:key="id" class="card" bindtap="openGift" data-id="{{item.id}}" hover-class="pressed">
+  <view class="summary">
+    <view class="photo">
+      <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFit" binderror="failed" data-id="{{item.id}}" aria-label="{{item.name}}"/>
+      <text wx:else class="serif">礼</text>
+    </view>
+    <view class="info">
+      <view class="name serif">{{item.name}}</view>
+      <view class="desc">{{item.description}}</view>
+      <view class="more">查看详情　›</view>
+    </view>
+  </view>
+  <view class="actions">
+    <view class="price">¥ <text>{{item.amount}}</text></view>
+    <button catchtap="addGift" disabled="{{item.soldOut}}" data-id="{{item.id}}">{{item.soldOut ? '暂时售罄' : '加入购物车'}}</button>
+  </view>
+</view>

@@ -1,0 +1,24 @@
+@import "../../styles/flow.wxss";
+.welcome,.login {text-align:center}
+.welcome {padding:64rpx 36rpx 92rpx}
+.welcome .stamp {width:94rpx;line-height:94rpx;border:5rpx double #e5be85;border-radius:20rpx;transform:rotate(-6deg);margin:0 auto 24rpx;font-size:60rpx}
+.login .heading {font-size:38rpx;letter-spacing:4rpx;padding:12rpx 0 4rpx}
+.fields {margin-top:28rpx;border:1rpx solid #eadbc5;border-radius:20rpx;padding:0 24rpx;background:#fffcf6}
+.avatar-row {border-bottom:1rpx solid #edddca}
+.portrait,.portrait[disabled] {flex:1;min-width:0;display:flex;align-items:center;padding:24rpx 0;
+  border-radius:0;color:var(--wine);background:transparent;font-size:28rpx;line-height:1.5}
+.photo {width:88rpx;height:88rpx;border-radius:50%;margin-right:24rpx;background:#f6ead9}
+.placeholder {position:relative;overflow:hidden}
+.placeholder::before,.placeholder::after {content:"";position:absolute;background:#bd9469;left:50%;transform:translateX(-50%)}
+.placeholder::before {width:30rpx;height:30rpx;border-radius:50%;top:15rpx}
+.placeholder::after {width:60rpx;height:40rpx;border-radius:50%;top:50rpx}
+.portrait .chevron {margin-left:auto}
+.clear,.clear[disabled] {background:transparent;color:#8c654d;padding-left:22rpx;font-size:26rpx}
+.field {height:106rpx;font-size:28rpx}
+.nickname {flex:1;min-width:0;height:80rpx;text-align:left;margin-left:56rpx;font-size:29rpx}
+.canvas {position:fixed;left:-1000px;top:0;width:240px;height:240px;pointer-events:none}
+.primary {margin:40rpx auto 24rpx}
+.note {line-height:1.8}
+.policies {font-size:24rpx}
+.policies navigator,.retry {display:inline;color:var(--wine)}
+.link {background:transparent;color:#735246;margin:24rpx auto 0}

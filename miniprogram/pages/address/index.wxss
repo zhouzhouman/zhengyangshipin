@@ -1,0 +1,32 @@
+@import "../../styles/flow.wxss";
+
+.entry { padding:0 30rpx }
+.entry.current { border-color:#ac633b; box-shadow:inset 0 0 0 2rpx #e6c79d }
+.recipient { padding:32rpx 0 26rpx }
+.choose { margin-left:16rpx; color:var(--wine); font-size:26rpx }
+.tools { border-top:1rpx solid #eee0d0; padding:8rpx 0 }
+.default { display:flex; align-items:center; flex:1; font-size:26rpx; color:var(--wine); min-height:78rpx }
+.muted { color:#806353 }
+.circle {
+  width:34rpx;
+  height:34rpx;
+  margin-right:12rpx;
+  border-radius:50%;
+  border:1px solid #c8b397;
+  font-size:23rpx;
+  line-height:34rpx;
+  text-align:center;
+}
+.marked { color:#fffdf9; background:var(--wine); border-color:var(--wine) }
+.small { width:108rpx; font-size:26rpx; line-height:78rpx; background:transparent; color:var(--wine) }
+.remove { color:#806353 }
+.empty-book { text-align:center; padding:84rpx 24rpx }
+.empty-book .serif { font-size:36rpx; color:var(--wine) }
+.seal {
+  width:78rpx;
+  line-height:78rpx;
+  margin:0 auto 34rpx;
+  border:2rpx solid #c59662;
+  border-radius:16rpx;
+  background:#faf0df;
+}

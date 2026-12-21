@@ -1,0 +1,28 @@
+@import "../../styles/flow.wxss";
+
+.address { border-bottom:4rpx solid #d2a46c }
+.address .tag { margin-right:14rpx }
+.change { font-size:26rpx; margin-left:12rpx; color:var(--wine) }
+.add-address { min-height:88rpx; color:var(--wine); font-size:31rpx }
+.section-title { font-size:34rpx; color:var(--wine); letter-spacing:2rpx }
+.fine { color:#806550; font-size:24rpx }
+.quantity { padding-top:24rpx }
+.link { color:var(--wine); background:transparent; margin:20rpx auto 0; font-size:26rpx }
+.edit-cart { margin:8rpx 0 -16rpx auto; width:264rpx; text-align:right }
+.remark { width:100%; height:114rpx; margin-top:22rpx; font-size:27rpx; line-height:1.75 }
+.receipt-line { padding:14rpx 0; color:#614839 }
+.order-id { font-size:25rpx; margin-left:24rpx; overflow-wrap:anywhere }
+.sum { margin-top:14rpx; border-top:1rpx solid #ecdcc9; padding-top:26rpx; color:var(--wine); font-weight:600 }
+.pay { flex:1; min-width:0; overflow-wrap:anywhere }
+.money { color:var(--wine); font:600 44rpx Georgia,serif; margin-top:4rpx }
+.submit { width:310rpx }
+.receipt-actions { padding-top:26rpx }
+.receipt-links .link { flex:1; line-height:84rpx }
+.themes{margin-top:24rpx}
+.themes button{width:32%;font-size:25rpx}
+.pale{background:#faeddb;color:var(--wine)}
+.plain{background:transparent;color:var(--wine);padding:0 12rpx}
+.letter,.sender{width:100%;box-sizing:border-box;font-size:27rpx;background:#faf4ea;border-radius:12rpx;padding:18rpx;margin-bottom:16rpx}
+.letter{height:164rpx;line-height:1.6}
+.sender{height:80rpx}
+.option{min-height:86rpx}

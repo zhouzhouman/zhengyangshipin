@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "我的订单",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "order-lines": "/components/order-lines/index",
+    "order-actions": "/components/order-actions/index"
+  }
+}

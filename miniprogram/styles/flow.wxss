@@ -1,0 +1,65 @@
+.flow-page {
+  min-height:100vh;
+  box-sizing:border-box;
+  padding-bottom:158rpx;
+  padding-bottom:calc(158rpx + env(safe-area-inset-bottom));
+}
+.flow-banner {
+  position:relative;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 86% 95%,#981d23 0%,#720f13 48%,#560608 90%);
+  color:#ffebc9;
+  padding:36rpx 38rpx 74rpx;
+}
+.flow-banner::before,.flow-banner::after {
+  content:"";
+  position:absolute;
+  right:-118rpx;
+  top:-124rpx;
+  width:424rpx;
+  height:424rpx;
+  border-radius:50%;
+  border:1rpx solid rgba(242,197,123,.2);
+}
+.flow-banner::after { right:-100rpx; top:-106rpx; width:388rpx; height:388rpx }
+.flow-banner .serif { position:relative; z-index:1; font-size:40rpx; letter-spacing:3rpx }
+.flow-caption { position:relative; z-index:1; font-size:24rpx; color:#f3d6b4; margin-top:12rpx }
+.flow-body { position:relative; padding:0 28rpx; margin-top:-38rpx }
+.paper {
+  padding:32rpx;
+  margin:0 0 24rpx;
+  border-radius:20rpx;
+  border:1rpx solid #eadbc5;
+  background:#fffdf9;
+  box-shadow:0 10rpx 26rpx rgba(92,48,19,.05);
+  font-size:28rpx;
+}
+.inline { display:flex; align-items:center; justify-content:space-between }
+.person { flex:1; min-width:0; font-size:33rpx; font-weight:600; overflow-wrap:anywhere }
+.mobile { display:inline-block; margin-left:22rpx; font-weight:400; font-size:28rpx; color:#765c4d }
+.destination { line-height:1.7; color:#694f40; margin-top:18rpx; overflow-wrap:anywhere }
+.tag {
+  display:inline-block;
+  background:#f9ecd6;
+  color:#842019;
+  padding:2rpx 12rpx;
+  border-radius:7rpx;
+  font-size:23rpx;
+  white-space:nowrap;
+}
+.chevron { color:#9d7148; font-size:40rpx; line-height:1 }
+.flow-dock {
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  z-index:5;
+  padding:20rpx 32rpx;
+  padding-bottom:calc(20rpx + env(safe-area-inset-bottom));
+  background:#fffdf9;
+  border-top:1rpx solid #eadcc9;
+  box-shadow:0 -8rpx 20rpx rgba(82,38,12,.04);
+}
+.primary { width:100%; font-size:30rpx; line-height:90rpx; font-weight:600 }
+.hint { color:#9c8777; font-size:27rpx }
+.warning { padding:12rpx 10rpx; color:var(--wine); font-size:26rpx; line-height:1.7 }

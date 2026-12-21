@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "编辑资料",
+  "usingComponents": {
+    "seal-avatar": "/components/seal-avatar/index"
+  }
+}

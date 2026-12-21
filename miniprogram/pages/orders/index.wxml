@@ -1,0 +1,52 @@
+<view wx:if="{{error}}" class="panel center">
+  {{error}}<button bindtap="load">重新加载</button>
+</view>
+<view wx:elif="{{!ready}}" class="center">正在读取订单…</view>
+<view wx:else class="orders">
+  <view class="top">
+    <view class="search inline">
+      <view class="glass"></view>
+      <input class="query" value="{{keyword}}" bindinput="search" placeholder="搜索订单号或礼盒名称" placeholder-class="hint"
+        confirm-type="search" maxlength="64" aria-label="搜索订单号或礼盒名称"/>
+      <button wx:if="{{keyword}}" class="clear" bindtap="clear" aria-label="清空搜索">×</button>
+    </view>
+    <view class="filters inline">
+      <view wx:for="{{filters}}" wx:key="*this" class="filter {{active === item ? 'active' : ''}}"
+        bindtap="filter" data-status="{{item}}" aria-role="button" aria-label="{{item}}订单">{{item}}</view>
+    </view>
+  </view>
+  <view class="hint-line">下拉刷新，查看最新订单进度</view>
+  <view class="paper card" wx:for="{{rows}}" wx:key="id">
+    <view class="summary" bindtap="detail" data-id="{{item.id}}" hover-class="pressed" aria-role="button" aria-label="查看订单 {{item.id}}">
+      <view class="inline head">
+        <text class="date">{{item.created}}</text>
+        <text class="status {{item.closed ? 'closed' : ''}}">{{item.label}}</text>
+      </view>
+      <view class="code">订单号 {{item.id}}</view>
+      <view class="note" wx:if="{{item.deadline}}">{{item.pending?'核定运费':'确认到账'}}截止 {{item.deadline}}</view>
+      <view class="note" wx:if="{{item.cancelReason}}">{{item.cancelReason}}</view>
+      <view class="tag" wx:if="{{item.isGift}}">新春赠礼 {{item.shipDate}}</view>
+      <order-lines rows="{{item.rows}}"/>
+      <view class="inline total">
+        <text class="count">共 {{item.count}} 盒</text>
+        <view class="amount">
+          <text>{{item.pending ? '商品小计' : '订单金额'}}</text>
+          <text class="money">¥{{item.amount}}</text>
+          <view class="pending" wx:if="{{item.pending}}">运费待确认</view>
+        </view>
+      </view>
+    </view>
+    <view class="inline foot">
+      <button class="details" bindtap="detail" data-id="{{item.id}}">查看详情　›</button>
+      <order-actions order-id="{{item.id}}" status="{{item.status}}" bind:updated="load"/>
+    </view>
+  </view>
+  <view wx:if="{{!rows.length}}" class="empty center">
+    <view class="seal serif">礼</view>
+    <view class="empty-title serif">{{keyword ? '没有找到相关订单' : active === '全部' ? '还没有订单' : '暂无' + active + '订单'}}</view>
+    <button wx:if="{{keyword || active !== '全部'}}" bindtap="reset">查看全部订单</button>
+    <button wx:else bindtap="shop">去选礼盒　›</button>
+  </view>
+  <view wx:elif="{{hasMore}}" class="end">上拉查看更多订单</view>
+  <view wx:else class="end">已显示全部结果</view>
+</view>

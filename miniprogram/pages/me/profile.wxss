@@ -1,0 +1,51 @@
+@import "../../styles/flow.wxss";
+
+.preview { display:flex; justify-content:center; padding:40rpx 36rpx 68rpx }
+.portrait,.portrait[disabled] { position:relative; z-index:1; background:transparent; color:#ffebc9;
+  line-height:1.5; display:flex; flex-direction:column; align-items:center; padding:0 28rpx; border-radius:0 }
+.portrait-label { margin-top:14rpx; font-size:27rpx; letter-spacing:1rpx }
+.portrait-label text { margin-left:6rpx; font-size:34rpx; line-height:30rpx }
+.canvas { position:fixed; left:-1000px; top:0; width:240px; height:240px; pointer-events:none }
+.section { font-size:31rpx; letter-spacing:2rpx }
+.options { padding:28rpx 0 2rpx }
+.choice { flex:1; font-size:24rpx; text-align:center; color:#806454 }
+.frame {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:104rpx;
+  height:104rpx;
+  border:2rpx solid transparent;
+  border-radius:50%;
+  margin:0 auto 16rpx;
+}
+.chosen { color:var(--wine); font-weight:600 }
+.chosen .frame { border-color:#a87333 }
+.tick {
+  position:absolute;
+  right:-3rpx;
+  bottom:-2rpx;
+  width:32rpx;
+  height:32rpx;
+  border:4rpx solid #fffdf9;
+  background:var(--wine);
+  border-radius:50%;
+}
+.tick::after {
+  content:"";
+  position:absolute;
+  top:5rpx;
+  left:11rpx;
+  width:8rpx;
+  height:15rpx;
+  border:solid #fff4dc;
+  border-width:0 3rpx 3rpx 0;
+  transform:rotate(45deg);
+}
+.input { height:88rpx; padding:0 22rpx; margin:18rpx 0 14rpx; border:1rpx solid #ead9c4;
+  background:#fcf7ef; border-radius:12rpx; font-size:30rpx }
+.note { line-height:1.7; font-size:24rpx }
+.explanation { padding:0 12rpx 12rpx }
+.explanation navigator { display:inline; color:var(--wine) }
+.reset { line-height:48rpx; background:transparent; color:var(--wine); font-size:25rpx }

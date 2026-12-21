@@ -1,0 +1,11 @@
+page{--wine:#85191c;--gold:#dfbb83;--ink:#40271f;background:#faf6ef;color:var(--ink);font-size:26rpx;line-height:1.55}
+.serif{font-family:"Songti SC","STSong","SimSun",serif;font-weight:600}
+button{margin:0;padding:0;font-size:25rpx;border-radius:48rpx;line-height:70rpx;background:var(--wine);color:#fff6df}
+button::after{border:none}
+.heading{text-align:center;padding:56rpx 0 36rpx}
+.title{font-size:42rpx;letter-spacing:4rpx;color:var(--wine)}
+.title::before,.title::after{content:"";display:inline-block;width:54rpx;height:1px;background:#ceac74;margin:0 22rpx;vertical-align:middle}
+.note{color:#876e5d;font-size:25rpx;margin-top:10rpx}
+.panel{margin:26rpx 30rpx;padding:36rpx;background:#fffdf9;border:1rpx solid #eadbc5;border-radius:20rpx}
+.center{text-align:center;padding:100rpx 36rpx}
+.center button{margin:40rpx auto 0;width:280rpx}

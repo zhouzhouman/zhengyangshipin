@@ -1,0 +1,68 @@
+@import "../../styles/flow.wxss";
+
+.account { padding:58rpx 38rpx 98rpx }
+.identity { position:relative; z-index:1 }
+.intro { flex:1; min-width:0; margin:0 22rpx 0 26rpx }
+.identity .nickname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:2rpx }
+.identity .flow-caption { margin-top:6rpx; font-size:23rpx }
+.edit {
+  display:flex;
+  align-items:center;
+  height:60rpx;
+  padding:0 20rpx;
+  font-size:24rpx;
+  background:rgba(255,221,164,.07);
+  border:1rpx solid rgba(255,221,164,.52);
+  border-radius:40rpx;
+}
+.edit text { font-size:32rpx; margin-left:12rpx }
+.me { padding-bottom:48rpx }
+.pressed { opacity:.68 }
+.entry .serif { font-size:34rpx; letter-spacing:2rpx }
+.chevron { margin-left:20rpx; color:#ad855e; font-family:Arial,sans-serif }
+.all { color:var(--wine); font-size:25rpx }
+.orders { padding:28rpx 32rpx 16rpx }
+.shortcuts { margin-top:24rpx; border-top:1rpx solid #efdfce; padding:14rpx 0 0 }
+.shortcut { flex:1; text-align:center; padding:18rpx 0; font-size:24rpx }
+.symbol { position:relative; display:flex; align-items:center; justify-content:center; width:44rpx; height:44rpx }
+.symbol image { width:100%; height:100%; display:block }
+.shortcut .symbol { width:52rpx; height:52rpx; margin:0 auto 12rpx }
+.ornament {
+  width:18rpx;
+  height:18rpx;
+  background:#b07b3d;
+  border:4rpx double #fffdf9;
+  transform:rotate(45deg);
+}
+.badge {
+  position:absolute;
+  right:-16rpx;
+  top:-10rpx;
+  background:#a02322;
+  color:#fff9ed;
+  border:3rpx solid #fffdf9;
+  padding:0 7rpx;
+  min-width:14rpx;
+  line-height:28rpx;
+  font-size:20rpx;
+  border-radius:20rpx;
+}
+.retry { color:var(--wine); font-size:25rpx; text-align:center; padding:14rpx 0 }
+.menu { padding:0 32rpx }
+.service { display:flex; align-items:center }
+.row { flex:1; min-height:108rpx; margin-left:24rpx; border-bottom:1rpx solid #f1e6d9 }
+.service:last-child .row { border-bottom:none }
+.label { flex:1; font-size:29rpx; letter-spacing:1rpx }
+.detail { color:#846a56; font-size:24rpx }
+.browse {
+  width:342rpx;
+  margin:46rpx auto 0;
+  font-size:28rpx;
+  letter-spacing:2rpx;
+  line-height:86rpx;
+  background:linear-gradient(115deg,#9a2222,#730e13);
+  box-shadow:0 8rpx 20rpx rgba(119,21,19,.14);
+}
+
+.merchant { padding:26rpx 32rpx }
+.logout { background:transparent; color:#815e4b; margin:18rpx auto 0 }

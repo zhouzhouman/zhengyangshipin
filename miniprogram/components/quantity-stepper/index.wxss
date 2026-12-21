@@ -1,0 +1,28 @@
+.stepper {
+  display:flex;
+  align-items:center;
+  overflow:hidden;
+  border:1px solid #e6d4be;
+  border-radius:14rpx;
+  background:#fffdf9;
+  text-align:center;
+}
+.step {
+  width:78rpx;
+  line-height:76rpx;
+  margin:0;
+  padding:0;
+  border-radius:0;
+  color:#85191c;
+  background:#f9f0e2;
+  font-size:36rpx;
+}
+.step::after { border:none }
+.muted { color:#b8a797; background:#f5f1eb }
+.value {
+  min-width:72rpx;
+  padding:0 8rpx;
+  font-size:30rpx;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}

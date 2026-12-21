@@ -1,0 +1,114 @@
+<view wx:if="{{receipt}}" class="flow-page">
+  <view class="flow-banner">
+    <view class="serif">订单已提交</view>
+    <view class="flow-caption">{{receipt.caption}}</view>
+  </view>
+  <view class="flow-body">
+    <view class="paper">
+      <view class="inline">
+        <text class="section-title serif">订单信息</text>
+        <text class="tag">{{receipt.label}}</text>
+      </view>
+      <view class="receipt-line inline"><text>订单编号</text><text selectable class="order-id">{{receipt.id}}</text></view>
+      <view class="warning" wx:if="{{receipt.deadline}}">{{receipt.pending ? '核定运费' : '确认到账'}}截止 {{receipt.deadline}}，超时自动取消。</view>
+      <greeting wx:if="{{receipt.gift}}" gift="{{receipt.gift}}"/>
+      <view class="receipt-line inline"><text>礼盒数量</text><text>{{view.count}} 盒</text></view>
+      <view class="receipt-line inline"><text>商品金额</text><text>¥{{view.goods}}</text></view>
+      <view class="receipt-line inline"><text>配送费用</text><text>{{view.fee}}</text></view>
+      <view class="sum inline"><text>订单金额</text><text>¥{{view.amount}}{{view.pending ? ' + 待确认运费' : ''}}</text></view>
+    </view>
+    <view wx:if="{{receipt.cartWarning}}" class="warning">订单已保存，但购物车未能更新。请手动移除已购礼盒，避免重复提交。</view>
+    <view class="receipt-actions">
+      <button class="primary" bindtap="detail">查看订单详情</button>
+      <view class="inline receipt-links">
+        <button class="link" bindtap="orders">全部订单</button>
+        <button class="link" bindtap="cart">购物车</button>
+        <button class="link" bindtap="shop">继续选购</button>
+      </view>
+    </view>
+  </view>
+</view>
+<view wx:elif="{{error}}" class="panel center">
+  <view>{{error}}</view>
+  <button bindtap="load">重新加载</button>
+  <button class="link" bindtap="shop">浏览礼盒</button>
+</view>
+<view wx:elif="{{loading}}" class="center">正在核对订单…</view>
+<view wx:elif="{{view}}" class="flow-page">
+  <view class="flow-banner">
+    <view class="serif">核对收货信息</view>
+    <view class="flow-caption">提交后商家将收到订单及收货信息。在线支付暂未开通。</view>
+  </view>
+  <view class="flow-body">
+    <view class="paper address" bindtap="pickAddress" aria-role="button" aria-label="选择收货地址">
+      <view wx:if="{{address}}">
+        <view class="inline">
+          <view class="person">{{address.name}}<text class="mobile">{{address.phone}}</text></view>
+          <text class="change">更换　›</text>
+        </view>
+        <view class="destination"><text class="tag" wx:if="{{address.isDefault}}">默认</text>{{address.region[0]}} {{address.region[1]}} {{address.region[2]}} {{address.detail}}</view>
+      </view>
+      <view wx:else class="inline add-address">
+        <text>＋ 新增收货地址</text>
+        <text class="chevron">›</text>
+      </view>
+    </view>
+    <view class="paper">
+      <view class="inline">
+        <view class="section-title serif">礼盒明细</view>
+        <view class="fine">共 {{view.count}} 盒</view>
+      </view>
+      <order-lines rows="{{view.rows}}"/>
+      <view wx:if="{{source.kind === 'direct'}}" class="quantity inline">
+        <text>购买数量</text>
+        <quantity-stepper value="{{source.count}}" bind:change="changeCount"/>
+      </view>
+      <button wx:else class="edit-cart link" bindtap="cart">返回购物车调整　›</button>
+    </view>
+    <view class="paper">
+      <view class="inline">
+        <text class="section-title serif">送给亲友</text>
+        <switch color="#85191c" checked="{{gifting}}" bindchange="toggleGift" disabled="{{submitting}}"/>
+      </view>
+      <view class="note">随单附一张新春贺卡，寄往上方收货地址。</view>
+      <block wx:if="{{gifting}}">
+        <view class="inline themes">
+          <button wx:for="{{styles}}" wx:key="*this" data-style="{{item}}" disabled="{{submitting}}" class="{{gift.style===item?'':'pale'}}" bindtap="chooseStyle">{{item}}</button>
+        </view>
+        <greeting gift="{{gift}}"/>
+        <view class="inline"><text>贺卡祝福 · {{gift.message.length}}/120</text><button class="plain" bindtap="nextWish" disabled="{{submitting}}">换一句</button></view>
+        <textarea class="letter" bindinput="giftField" data-field="message" maxlength="120" disabled="{{submitting}}" value="{{gift.message}}" placeholder="写下你的祝福"/>
+        <input class="sender" value="{{gift.sender}}" placeholder="署名（选填）" bindinput="giftField" data-field="sender" maxlength="24" disabled="{{submitting}}"/>
+        <view class="inline option"><text>包裹内隐藏价格</text><switch data-field="hidePrice" color="#85191c" checked="{{gift.hidePrice}}" bindchange="giftField" disabled="{{submitting}}"/></view>
+        <view class="inline option"><text>期望发货日</text><picker mode="date" value="{{gift.shipDate || today}}" start="{{today}}" bindchange="giftField" data-field="shipDate" disabled="{{submitting}}"><text class="tag">{{gift.shipDate || '尽快发货'}}　›</text></picker>
+          <button class="plain" wx:if="{{gift.shipDate}}" bindtap="clearDate" disabled="{{submitting}}">清除</button>
+        </view>
+        <view class="fine">日期供商家安排发货，实际发货时间请与商家确认。</view>
+      </block>
+    </view>
+    <view class="paper">
+      <view class="inline">
+        <text class="section-title serif">买家备注</text>
+        <text class="fine">{{remark.length}} / {{remarkLimit}}</text>
+      </view>
+      <textarea class="remark" value="{{remark}}" maxlength="{{remarkLimit}}" placeholder="选填，可填写收货注意事项"
+        placeholder-class="hint" bindinput="writeRemark" cursor-spacing="96" disabled="{{submitting}}" aria-label="买家备注"/>
+    </view>
+    <view class="paper">
+      <view class="receipt-line inline"><text>商品金额</text><text>¥{{view.goods}}</text></view>
+      <view class="receipt-line inline"><text>配送费用</text><text>{{view.fee}}</text></view>
+      <view class="sum inline">
+        <text>订单金额</text>
+        <text>¥{{view.amount}}{{view.pending ? ' + 待确认运费' : ''}}</text>
+      </view>
+      <view class="note" wx:if="{{limitTip}}">{{limitTip}}</view>
+    </view>
+  </view>
+  <view class="flow-dock inline">
+    <view class="pay">
+      <view class="fine">{{view.pending ? '商品小计（不含运费）' : '订单金额'}}</view>
+      <view class="money">¥{{view.amount}}</view>
+    </view>
+    <button class="primary submit" disabled="{{submitting}}" loading="{{submitting}}" bindtap="submit">{{address ? '提交订单' : '填写收货地址'}}</button>
+  </view>
+</view>

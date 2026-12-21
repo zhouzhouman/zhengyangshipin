@@ -1,0 +1,61 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/gifts/index",
+    "pages/cart/index",
+    "pages/me/index",
+    "pages/detail/zhen",
+    "pages/detail/ruyi",
+    "pages/detail/zun",
+    "pages/detail/index",
+    "pages/checkout/index",
+    "pages/address/index",
+    "pages/address/edit",
+    "pages/orders/index",
+    "pages/orders/detail",
+    "pages/me/profile",
+    "pages/me/support",
+    "pages/me/policy",
+    "pages/login/index",
+    "pages/admin/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "新春年货礼盒商城",
+    "navigationBarBackgroundColor": "#560608",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#faf6ef"
+  },
+  "tabBar": {
+    "color": "#786659",
+    "selectedColor": "#991e20",
+    "backgroundColor": "#fffdf9",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页",
+        "iconPath": "assets/images/icons/home.png",
+        "selectedIconPath": "assets/images/icons/home-on.png"
+      },
+      {
+        "pagePath": "pages/gifts/index",
+        "text": "礼盒",
+        "iconPath": "assets/images/icons/gifts.png",
+        "selectedIconPath": "assets/images/icons/gifts-on.png"
+      },
+      {
+        "pagePath": "pages/cart/index",
+        "text": "购物车",
+        "iconPath": "assets/images/icons/cart.png",
+        "selectedIconPath": "assets/images/icons/cart-on.png"
+      },
+      {
+        "pagePath": "pages/me/index",
+        "text": "我的",
+        "iconPath": "assets/images/icons/me.png",
+        "selectedIconPath": "assets/images/icons/me-on.png"
+      }
+    ]
+  },
+  "lazyCodeLoading": "requiredComponents"
+}

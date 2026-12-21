@@ -1,0 +1,2 @@
+<product-detail id="giftDetail" wx:if="{{id}}" gift-id="{{id}}"/>
+<view wx:else class="center">未选择礼盒</view>
