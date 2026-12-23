@@ -1,4 +1,5 @@
 import { deleteOrder, reorder, updateOrder } from '../../api/index'
+import { payForOrder } from '../../api/payment'
 import { isClosed, isStatus, OrderAction, OrderStatus } from '../../services/orders'
 import { notifyError } from '../../utils/feedback'
 
@@ -8,13 +9,13 @@ const primary: Record<OrderStatus, Command> = {
 }
 const prompts = {
   receive: { label:'确认收货', title:'确认已收到礼盒？', content:'请确认已签收并核对商品，确认后订单将完成。' },
-  cancel: { label:'取消订单', title:'取消这笔订单？', content:'取消后将释放预留库存，订单可在已取消列表中查看。' },
+  cancel: { label:'取消订单', title:'取消这笔订单？', content:'确认未付款后才会取消并释放库存。已发起微信支付的订单可能需要几分钟核对。' },
   again: { label:'再买一单', title:'将礼盒加入购物车？', content:'按原数量加入购物车，价格及库存以当前商品为准。' },
   remove: { label:'移除记录', title:'从我的订单移除？', content:'移除后无法在列表中查看，商家仍会保留必要的交易记录。' },
   support: { label:'联系客服', title:'', content:'' }
 }
 Component({
-  properties: { orderId:String, status:String, detailed:Boolean },
+  properties: { orderId:String, status:String, detailed:Boolean, payable:Boolean, checking:Boolean },
   data: { busy:false, label:'', closed:false },
   observers: {
     status(status:string) {
@@ -22,10 +23,23 @@ Component({
     }
   },
   methods: {
+    async pay() {
+      const {busy,payable,checking,orderId}=this.data
+      if (busy || !payable || checking || !orderId) return
+      this.setData({busy:true})
+      try {
+        const title=await payForOrder(orderId)
+        wx.showToast({title,icon:'none',duration:2600})
+      } catch (error) { notifyError(error,'请刷新核对支付结果') }
+      finally {
+        this.setData({busy:false})
+        this.triggerEvent('updated')
+      }
+    },
     contact() { wx.navigateTo({url:'/pages/me/support'}) },
     request(e:WechatMiniprogram.TouchEvent) {
       const { busy,status,orderId }=this.data
-      if (busy || !isStatus(status) || !orderId) return
+      if (busy || this.data.checking || !isStatus(status) || !orderId) return
       const command = e.currentTarget.dataset.secondary ? 'remove' : primary[status]
       if (command==='support') { wx.navigateTo({url:'/pages/me/support'}); return }
       const prompt=prompts[command]
@@ -51,7 +65,7 @@ Component({
         } else {
           const order=await updateOrder(id,command)
           this.triggerEvent('updated')
-          wx.showToast({ title:'订单'+order.status,icon:'none' })
+          wx.showToast({ title:order.paymentClosing?'正在核对支付，稍后刷新':'订单'+order.status,icon:'none' })
         }
       } catch (error) {
         notifyError(error,'操作失败，请刷新重试')

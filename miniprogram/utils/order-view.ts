@@ -5,7 +5,7 @@ import { yuan } from './money'
 import { notifyError } from './feedback'
 
 const captions: Record<OrderStatus, string> = {
-  待付款: '在线支付暂未开通，尚未付款的订单可以取消。',
+  待付款: '此单需商家核实到账。请联系客服确认付款安排。',
   待发货: '商家已确认收款，正在为您准备礼盒。',
   待收货: '礼盒已交运，请签收并核对商品后再确认收货。',
   已完成: '感谢选购，祝您新春如意。',
@@ -39,11 +39,17 @@ export function presentQuote(quote: Quote) {
 
 // 列表不携带收货人、手机、地址和买家备注。
 export function orderCard(order: OrderSummary) {
+  const online=order.paymentMethod==='wechat'
+  const checking=order.status==='待付款' && (order.paymentClosing || order.paymentChecking ||
+    !!(order.expiresAt && order.expiresAt<=(order.serverTime||Date.now())))
+  const payable=online && order.status==='待付款' && order.total!==null && !checking
   return {
     ...presentQuote(order),
     id: order.id,
     status: order.status,
-    label: order.status==='待付款' && order.fee===null ? '待确认运费' : order.status,
+    online,checking,payable,
+    label: checking ? (order.paymentClosing?'取消确认中':'订单核对中') :
+      order.status==='待付款' && order.fee===null ? '待确认运费' : order.status,
     expiresAt: order.expiresAt||0,
     deadline: order.expiresAt ? dateTime(order.expiresAt) : '',
     cancelReason: order.cancelReason||'',
@@ -56,8 +62,9 @@ export function orderCard(order: OrderSummary) {
 
 export function orderView(order: Order) {
   const { name, phone, region, detail } = order.address
+  const card=orderCard(order)
   return {
-    ...orderCard(order),
+    ...card,
     recipient: name,
     phone,
     maskedPhone: phone.slice(0, 3) + '****' + phone.slice(-4),
@@ -65,11 +72,12 @@ export function orderView(order: Order) {
     remark: order.remark,
     source: order.source === 'cart' ? '购物车结算' : '立即购买',
     gift: order.gift||null,
-    caption: order.cancelReason || (order.status==='待付款' && order.fee===null ?
-      '商家核定运费后，确认到账的时限将重新计算。' : captions[order.status]),
+    caption: order.cancelReason || (card.checking ? '正在核对订单，请稍后下拉刷新，勿重复付款。' :
+      card.payable ? '请核对金额后使用微信支付。已扣款请下拉刷新，勿重复付款。' :
+      order.status==='待付款' && order.fee===null ? '商家核定运费后，请在订单详情查看应付总额。' : captions[order.status]),
     logistics: order.logistics || null,
     history: order.history.slice().reverse().map(event => ({
-      title: events[event.status], time: dateTime(event.at)
+      title: card.online && event.status==='待发货' ? '微信支付到账' : events[event.status], time: dateTime(event.at)
     }))
   }
 }

@@ -41,6 +41,7 @@
           <input name="fee" type="digit" placeholder="配送费用（元）"/>
           <button form-type="submit" disabled="{{busy}}">确认运费</button>
         </form>
+        <view wx:elif="{{detail.online}}" class="note">微信支付由系统查单确认，请勿另行收款。重新打开详情可核对状态。</view>
         <form wx:else data-op="receipt" bindsubmit="submit">
           <view class="section serif">登记收款</view>
           <view class="note">仅登记已实际收到的款项。此操作不会收取款项。</view>
@@ -49,7 +50,7 @@
           <view class="inline line"><text>已核对商户账单并确认到账</text><switch name="verified" color="#85191c"/></view>
           <button form-type="submit" disabled="{{busy}}">登记已收款</button>
         </form>
-        <form data-op="cancel" bindsubmit="submit"><button class="plain cancel" disabled="{{busy}}" form-type="submit">取消未付款订单</button></form>
+        <form wx:if="{{!detail.checking}}" data-op="cancel" bindsubmit="submit"><button class="plain cancel" disabled="{{busy}}" form-type="submit">取消未付款订单</button></form>
       </view>
       <form wx:if="{{detail.status === '待发货'}}" class="paper" data-op="ship" bindsubmit="submit">
         <view class="section serif">登记发货</view>

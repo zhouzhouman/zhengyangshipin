@@ -1,3 +1,4 @@
+<view wx:if="{{preview}}" class="preview note">开发工具预览 · 云环境未配置，暂不能下单或支付</view>
 <view wx:if="{{error}}" class="panel center">{{error}}<button bindtap="refresh">重新加载</button></view>
 <view wx:elif="{{loaded && !cards.length}}" class="center note">暂时没有在售礼盒</view>
 <view wx:for="{{cards}}" wx:key="id" class="card" bindtap="openGift" data-id="{{item.id}}" hover-class="pressed">

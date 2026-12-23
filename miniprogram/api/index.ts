@@ -5,19 +5,25 @@ import { UserInfo } from '../services/profile'
 import { OrderAction, Order, OrderSummary, OrderStatus, Submission, isClosed } from '../services/orders'
 import { addMany, removeItems } from '../services/cart'
 import { request } from './client'
+import { previewCatalogOnly } from '../config/cloud'
+import { previewProducts } from '../data/preview'
 
-export interface Catalog {products: Product[], fee: number | null, payMinutes:number, freightMinutes:number}
+export interface Catalog {products: Product[], fee: number | null, payMinutes:number, freightMinutes:number,wechatPay?:boolean}
 export interface Counts {status: OrderStatus, count: number}
 export interface OrderList {items: OrderSummary[], more: boolean}
 export interface Account extends UserInfo {admin: boolean, counts: Counts[], addressCount: number}
 let reading: Promise<Product[]> | undefined
 export function getProducts() {
   if (!reading) {
-    reading = request<Catalog>('catalog', {}, false).then(data => {
+    const source:Promise<Catalog> = previewCatalogOnly()
+      ? Promise.resolve({products:previewProducts,fee:null,payMinutes:0,freightMinutes:0})
+      : request<Catalog>('catalog', {}, false)
+    reading = source.then(data => {
       products.splice(0,products.length,...data.products)
       shipping.feeFen = data.fee
       shipping.payMinutes = data.payMinutes
       shipping.freightMinutes = data.freightMinutes
+      shipping.wechatPay = !!data.wechatPay
       return products.filter(p => p.listed)
     }).finally(() => { reading = undefined })
   }

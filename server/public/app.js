@@ -67,7 +67,8 @@ async function show(which) {
   } else if (which==='audit') {
     const rows=await api('adminAudit')
     const labels={adminExport:'导出订单',adminArchive:'删除礼盒',adminRestore:'恢复礼盒',adminAddProduct:'新增礼盒',timeout:'超时取消',startTimer:'启用倒计时',adminTimers:'修改时限',adminProduct:'修改礼盒',adminFee:'设置运费（分）',ship:'登记发货',cancel:'取消订单',receive:'确认收货',
-      password:'修改密码',bindCode:'生成绑定码',bind:'绑定微信',unbind:'解绑微信',receipt:'核实收款',freight:'确认运费'}
+      password:'修改密码',bindCode:'生成绑定码',bind:'绑定微信',unbind:'解绑微信',receipt:'核实收款',freight:'确认运费',
+      wechatPay:'微信支付到账',requestClose:'申请微信关单'}
     html=`<section><h2>最近 50 次操作</h2>${rows.map(r=>`<div class="line flex"><span>${date(r.at)}</span><span>${esc(r.actor)}</span><span>${esc(labels[r.action]||r.action)}</span><span>${esc(r.subject)}</span></div>`).join('')||'暂无操作'}</section>`
   } else {
     const overview=await api('adminOverview')
@@ -96,11 +97,13 @@ async function detail(id) {
   if (o.status==='待付款') {
     actions=`<section>${o.fee==null?
       `<h2>核定运费</h2><form id="freight" class="flex">${amount('运费（元）','fee',null)}<button>确认运费</button></form>`:
-      `<h2>登记已核实的到账记录</h2><p>尚未接入微信收款。此操作只登记实际到账凭据，不会从顾客账户扣款。请先核对商户账单。</p>
+      o.paymentMethod==='wechat'?
+      `<h2>微信支付</h2><p>${o.paymentClosing?'取消确认中，待微信关单后释放库存。':'系统查单确认到账，请勿另行收款。'}重新打开详情可核对状态。</p>`:
+      `<h2>登记已核实的到账记录</h2><p>此单采用人工核账。此操作不会从顾客账户扣款，请先核对商户账单。</p>
       <form id="receipt" class="flex">${field('已到账金额（元）','amount','','number','min="0.01" step="0.01" required')}${field('唯一到账流水号','reference')}
       <label class="inline"><input required type="checkbox" name="verified">已核实到账</label><button>登记收款</button></form>`}
       ${!o.expiresAt?btn('startTimer','启用倒计时',o.id):''}
-      ${btn('cancel','取消未付款订单',o.id)}</section>`
+      ${o.paymentClosing?'':btn('cancel','取消未付款订单',o.id)}</section>`
   } else if (o.status==='待发货') actions=`<section><h2>登记发货</h2><form class="flex" id="ship">${field('物流公司','carrier')}${field('物流单号','tracking')}<button>确认已交运</button></form></section>`
   screenArea.innerHTML=`<section><div class="row"><h2>${esc(o.id)} · ${displayStatus(o)}</h2>${btn('refresh','返回列表')}</div>
     <strong>${timeLimit(o)}</strong>

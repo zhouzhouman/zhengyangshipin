@@ -1,5 +1,10 @@
 <view class="actions {{detailed ? 'full' : ''}}" wx:if="{{label}}">
   <button class="action secondary" wx:if="{{closed && detailed}}" disabled="{{busy}}" data-secondary="{{true}}" bindtap="request">移除记录</button>
-  <button class="action secondary" wx:if="{{status==='待付款' && detailed}}" disabled="{{busy}}" bindtap="contact">联系客服</button>
-  <button class="action main" disabled="{{busy}}" bindtap="request">{{label}}</button>
+  <button class="action secondary" wx:if="{{status==='待付款' && detailed && !payable}}" disabled="{{busy}}" bindtap="contact">联系客服</button>
+  <button wx:if="{{checking}}" class="action main" disabled>核对中</button>
+  <block wx:elif="{{payable}}">
+    <button class="action secondary" disabled="{{busy}}" bindtap="request">取消订单</button>
+    <button class="action main" disabled="{{busy}}" loading="{{busy}}" bindtap="pay">微信支付</button>
+  </block>
+  <button wx:else class="action main" disabled="{{busy}}" bindtap="request">{{label}}</button>
 </view>

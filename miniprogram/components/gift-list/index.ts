@@ -1,4 +1,5 @@
 import { getProducts } from '../../api/index'
+import { previewCatalogOnly } from '../../config/cloud'
 import { Product } from '../../data/products'
 import { add } from '../../services/cart'
 import { showCartError, syncCartBadge } from '../../utils/cart-feedback'
@@ -14,7 +15,7 @@ type Card = Pick<Product, 'id' | 'name' | 'description'> & {
 
 Component({
   options: { addGlobalClass: true },
-  data: { cards: [] as Card[], error: '', loaded: false },
+  data: { cards: [] as Card[], error: '', loaded: false, preview:false },
   lifetimes: {
     attached() { this.refresh() },
     ready() { syncCartBadge() }
@@ -28,7 +29,7 @@ Component({
         const cards = (await getProducts()).map(({ id, name, description, price, photo, stock }) => ({
           id, name, description, amount: yuan(price), src: cover(id,photo), soldOut:stock===0
         }))
-        this.setData({ cards, error: '', loaded: true })
+        this.setData({ cards, error: '', loaded: true, preview:previewCatalogOnly() })
         syncCartBadge()
       } catch (error) {
         this.setData({ cards: [], error: error instanceof RangeError ? error.message : '礼盒加载失败' })

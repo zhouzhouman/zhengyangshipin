@@ -24,12 +24,13 @@ function storeFor(app) {
       if (res.code) throw res
     }
   })
-  function where({kind,owner,hidden,status,expired,from,to,paidSince,keyword}) {
+  function where({kind,owner,hidden,status,expired,payDue,from,to,paidSince,keyword}) {
     const test={kind,_openid:cmd.exists(false)}
     if (owner) test.owner=owner
     if (hidden!==undefined) test.hidden=hidden
     if (status) test.status=status
     if (expired) test.expires=cmd.lte(expired).and(cmd.gt(0))
+    if (payDue) test.payCheckAt=cmd.lte(payDue).and(cmd.gt(0))
     if (from!==undefined && to!==undefined) test.created=cmd.gte(from).and(cmd.lt(to))
     else if (from!==undefined) test.created=cmd.gte(from)
     else if (to!==undefined) test.created=cmd.lt(to)
@@ -55,7 +56,9 @@ function storeFor(app) {
     },
     atomic:fn=>db.runTransaction(tx=>fn(docs(tx)),4),
     async list(filter,offset,limit) {
-      const rows=await where(filter).orderBy('sort','desc').skip(offset).limit(limit).get()
+      const query=where(filter)
+      const sorted=filter.payDue?query.orderBy('payCheckAt','asc'):query.orderBy('sort','desc')
+      const rows=await sorted.skip(offset).limit(limit).get()
       return rows.data.map(verified)
     },
     async count(filter) {return (await where(filter).count()).total}

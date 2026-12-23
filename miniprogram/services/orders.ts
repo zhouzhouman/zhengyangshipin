@@ -28,6 +28,10 @@ export interface Submission {
   remark: string
 }
 export interface OrderSummary extends Quote {
+  paymentMethod?: 'wechat' | 'manual'
+  paymentClosing?: boolean
+  paymentChecking?: boolean
+  serverTime?: number
   expiresAt?: number | null
   cancelReason?: string
   isGift?: boolean
@@ -40,7 +44,6 @@ export interface OrderSummary extends Quote {
   source: CheckoutSource['kind']
 }
 export interface Order extends OrderSummary {
-  serverTime?: number
   gift?: Gift | null
   address: Address
   remark: string

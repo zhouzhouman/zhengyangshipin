@@ -4,7 +4,9 @@
   "scripts": {
     "start": "node server/devtools.cjs && node server/index.cjs",
     "admin:init": "node server/init.cjs",
-    "test": "tsc && node test.cjs && node --test tests/shop.cjs tests/commerce.cjs tests/cloud.cjs"
+    "cloud:configure": "node server/configure-cloud.cjs",
+    "cloud:check": "node server/check-cloud.cjs",
+    "test": "tsc && node test.cjs && node --test tests/shop.cjs tests/commerce.cjs tests/cloud.cjs tests/payment.cjs"
   },
   "devDependencies": {
     "miniprogram-api-typings": "^5.3.2",

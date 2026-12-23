@@ -28,7 +28,7 @@ Page({
       const order = await getOrderDetail(this.data.id)
       if (seq!==this.sequence) return
       this.setData({ order: orderView(order), error: '', countdown:'' })
-      if (this.active && order.expiresAt) {
+      if (this.active && order.expiresAt && !this.data.order?.checking) {
         const until=order.expiresAt-(order.serverTime || Date.now())+Date.now()
         const tick=()=>{
           const seconds=Math.ceil((until-Date.now())/1000)

@@ -38,7 +38,7 @@
     </view>
     <view class="inline foot">
       <button class="details" bindtap="detail" data-id="{{item.id}}">查看详情　›</button>
-      <order-actions order-id="{{item.id}}" status="{{item.status}}" bind:updated="load"/>
+      <order-actions order-id="{{item.id}}" status="{{item.status}}" payable="{{item.payable}}" checking="{{item.checking}}" bind:updated="load"/>
     </view>
   </view>
   <view wx:if="{{!rows.length}}" class="empty center">

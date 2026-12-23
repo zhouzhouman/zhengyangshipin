@@ -13,9 +13,9 @@
     <view class="flow-caption">{{order.caption}}</view>
   </view>
   <view class="flow-body">
-    <view class="paper" wx:if="{{order.deadline}}">
-      <view class="inline section"><text>{{order.pending?'等待核定运费':'等待确认到账'}}</text><text>{{countdown}}</text></view>
-      <view class="note">{{order.deadline}} 前商家未{{order.pending?'核定运费':'登记到账'}}，订单将自动取消。如已付款，请及时联系商家。</view>
+    <view class="paper" wx:if="{{order.deadline && !order.checking}}">
+      <view class="inline section"><text>{{order.pending?'等待核定运费':order.online?'剩余付款时间':'等待确认到账'}}</text><text>{{countdown}}</text></view>
+      <view class="note">{{order.deadline}} 前需{{order.pending?'由商家核定运费':order.online?'完成微信支付':'由商家确认到账'}}。超时未付款的订单将取消。</view>
     </view>
     <view class="paper" wx:if="{{order.gift}}">
       <view class="section serif">新春赠礼</view>
@@ -68,6 +68,6 @@
     <button class="link" bindtap="orders">返回我的订单　›</button>
   </view>
   <view class="flow-dock">
-    <order-actions order-id="{{order.id}}" status="{{order.status}}" detailed="{{true}}" bind:updated="updated" bind:removed="orders"/>
+    <order-actions order-id="{{order.id}}" status="{{order.status}}" payable="{{order.payable}}" checking="{{order.checking}}" detailed="{{true}}" bind:updated="updated" bind:removed="orders"/>
   </view>
 </view>

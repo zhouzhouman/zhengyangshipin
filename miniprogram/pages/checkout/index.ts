@@ -1,4 +1,5 @@
 import { createOrder, getAddresses, getProducts } from '../../api/index'
+import { payForOrder } from '../../api/payment'
 import { Address } from '../../services/address'
 import { CheckoutSource, Quote, quoteFor, remarkLimit } from '../../services/checkout'
 import { newRequestId } from '../../services/orders'
@@ -30,6 +31,7 @@ Page({
     loading: true,
     error: '',
     submitting: false,
+    paying:false, online:false,
     receipt: null as (ReturnType<typeof orderView> & {cartWarning:boolean}) | null
   },
   onLoad(query) {
@@ -56,9 +58,10 @@ Page({
       const address = chosen || preferred || null
       const minutes=quote.fee===null?shipping.freightMinutes:shipping.payMinutes
       const span=minutes%60===0 ? minutes/60+' 小时' : minutes+' 分钟'
-      const action=quote.fee===null?'核定运费':'确认到账'
+      const action=quote.fee===null?'商家核定运费':shipping.wechatPay?'完成微信支付':'商家确认到账'
       this.setData({
-        limitTip:minutes?'提交后 '+span+' 内商家未'+action+'，订单将自动取消。':'',
+        online:shipping.wechatPay,
+        limitTip:minutes?'提交后 '+span+' 内需'+action+'，超时未付款的订单将取消。':'',
         quote, view: presentQuote(quote), address, selectedId: chosen?.id || '', loading: false
       })
       if (selectedId && !chosen && address) {
@@ -136,6 +139,19 @@ Page({
       this.setData({ submitting: false })
       notifyError(error, '订单未能保存，请重试')
       if (error instanceof RangeError) this.load()
+    }
+  },
+  async pay() {
+    const {receipt,paying}=this.data
+    if (!receipt?.payable || paying) return
+    this.setData({paying:true})
+    try {
+      const title=await payForOrder(receipt.id)
+      wx.showToast({title,icon:'none',duration:2600})
+    } catch(error) { notifyError(error,'请刷新核对支付结果') }
+    finally {
+      this.setData({paying:false})
+      this.detail()
     }
   },
   detail() {

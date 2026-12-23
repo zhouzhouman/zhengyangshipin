@@ -1,3 +1,4 @@
+.preview { text-align:center; margin:0 28rpx 22rpx }
 .card {
   margin:0 28rpx 26rpx;
   padding:26rpx;

@@ -1,6 +1,7 @@
 'use strict'
 const {check,token,digest,text,day,cents,addressFields,productFields}=require('./domain')
 const orders=require('./orders')
+const {payments}=require('./payments')
 const seed=require('./catalog.json')
 const {appid,env}=require('./project.json')
 
@@ -125,7 +126,8 @@ async function setProfile(tx,user,input) {
   Object.assign(user,result,{profileConfirmed:true})
   return result
 }
-function service(store) {
+function service(store,gateway=null) {
+  const pay=payments(store,gateway)
   let initialized
   async function setup() {
     await store.ensure()
@@ -164,15 +166,37 @@ function service(store) {
       return {token:raw,needsProfile:needsProfile(user)}
     })
   }
-  async function customer(uid,auth,method,input) {
+  async function detail(id,uid) {
+    const key=orders.orderKey(id)
+    let row=await store.get(key)
+    orders.requireOrder(row,uid)
+    if (row.pay && row.status==='待付款') {
+      try { await pay.sync(row) }
+      catch { return {...row.order,paymentChecking:true} }
+      row=await store.get(key)
+    }
+    return {...orders.requireOrder(row,uid),...(uid?{}:{reference:row.reference})}
+  }
+  async function customer(uid,auth,method,input,openid) {
     const actor={name:'微信/'+uid.slice(1,9),uid,staff:false}
-    if (['profile','orders','order','addresses'].includes(method)) {
+    if (method==='update' && input.action==='cancel') {
+      const row=await store.atomic(async tx=>{
+        await session(tx,uid,auth)
+        return pay.cancel(tx,actor,input.id)
+      })
+      return pay.sync(row)
+    }
+    if (['profile','orders','order','addresses','preparePayment','paymentStatus'].includes(method)) {
       const user=await session(store,uid,auth)
       if (method==='addresses') return user.addresses
-      if (method==='order') {
+      if (method==='preparePayment') return pay.prepare(input.id,uid,openid)
+      if (method==='paymentStatus') {
         const row=await store.get(orders.orderKey(input.id))
-        return {...orders.requireOrder(row,uid),serverTime:Date.now()}
+        orders.requireOrder(row,uid)
+        const o=await pay.sync(row)
+        return {status:o.status,paid:o.paymentMethod==='wechat' && ['待发货','待收货','已完成'].includes(o.status)}
       }
+      if (method==='order') return {...await detail(input.id,uid),serverTime:Date.now()}
       if (method==='orders') return orders.list(store,input,uid)
       const [operator,counts,avatar]=await Promise.all([
         store.get('operator'),orders.counts(store,uid),
@@ -198,7 +222,7 @@ function service(store) {
         case 'saveProfile': result=await setProfile(tx,user,input);break
         case 'saveAddress': case 'deleteAddress': case 'setDefault':
           result=changeAddress(user,method,input);break
-        case 'create': return orders.create(tx,user,input)
+        case 'create': return orders.create(tx,user,input,!!gateway)
         case 'update': return orders.update(tx,actor,input)
         case 'hide': {
           const key=orders.orderKey(input.id)
@@ -237,9 +261,13 @@ function service(store) {
       await orders.audit(store,actor.name,'adminExport',rows.length+' 单')
       return rows
     }
-    if (method==='adminDetail') {
-      const row=await store.get(orders.orderKey(input.id))
-      return {...orders.requireOrder(row),reference:row.reference}
+    if (method==='adminDetail') return detail(input.id)
+    if (method==='adminUpdate' && input.action==='cancel') {
+      const row=await store.atomic(async tx=>{
+        await authorize(tx,actor)
+        return pay.cancel(tx,actor,input.id)
+      })
+      return pay.sync(row)
     }
     let photo
     if (['adminProduct','adminAddProduct'].includes(method) && input.photoParts) {
@@ -284,19 +312,24 @@ function service(store) {
     if (method==='login' && !actor.web) return login(actor.uid,input.initialProfile)
     if (['catalog','profile','order','orders','create','adminOrders','adminDetail','adminOverview','adminExport'].includes(method))
       await orders.expire(store)
-    if (method==='catalog') return viewCatalog(await store.get('catalog'),false)
+    if (method==='catalog') return {...viewCatalog(await store.get('catalog'),false),wechatPay:!!gateway}
     if (actor.web || method.startsWith('admin')) return admin({...actor,staff:true},method,input)
-    return customer(actor.uid,actor.auth,method,input)
+    return customer(actor.uid,actor.auth,method,input,actor.openid)
   }
   return {
     ready,
     wechat(context,event) {
       check(context.APPID===appid && context.OPENID,'请在本小程序中登录',401)
       const uid='u'+digest(appid+'/'+context.OPENID).slice(0,30)
-      return run({uid,web:false,name:'微信/'+uid.slice(1,9),auth:event.token},event.method,event.input)
+      return run({uid,openid:context.OPENID,web:false,name:'微信/'+uid.slice(1,9),auth:event.token},event.method,event.input)
     },
     desk(method,input) { return run({web:true,name:'电脑/admin'},method,input) },
-    async sweep() { await ready();return orders.expire(store) }
+    async paymentNotification(id) { await ready();return pay.notify(id) },
+    async sweep() {
+      await ready()
+      const expired=await orders.expire(store)
+      return {expired,payments:await pay.sweep()}
+    }
   }
 }
 module.exports={service}

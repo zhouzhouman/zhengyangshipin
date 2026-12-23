@@ -8,6 +8,7 @@ const keyFile=path.join(root,'desk-'+project.env+'.pem')
 const publicFile=path.join(__dirname,'../cloudfunctions/springShop/desk-public.pem')
 
 function pair() {
+  if (!project.env) throw Error('请先运行 npm run cloud:configure -- 环境ID，绑定自己的云环境。')
   fs.mkdirSync(root,{recursive:true,mode:0o700})
   if (!fs.existsSync(keyFile)) {
     if (fs.existsSync(publicFile)) throw Error('此环境已有电脑端公钥，请从原电脑安全恢复签名私钥。')

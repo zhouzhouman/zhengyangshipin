@@ -18,7 +18,8 @@ async function connect() {
   try {current=await appId()} catch { /* 首次启动时工具尚未连接 */ }
   if (current && current!==project.appid) throw new Error('开发者工具端口已被其他项目占用，请修改 WX_AUTOMATION_PORT')
   if (!current) {
-    const cli=[process.env.WX_IDE_CLI,String.raw`D:\Stable Build\微信web开发者工具\cli.bat`,
+    const cli=[process.env.WX_IDE_CLI,String.raw`D:\tool\code\wx\微信web开发者工具\cli.bat`,
+      String.raw`D:\Stable Build\微信web开发者工具\cli.bat`,
       path.join(process.env['ProgramFiles(x86)']||'','Tencent','微信web开发者工具','cli.bat'),
       path.join(process.env.ProgramFiles||'','Tencent','微信web开发者工具','cli.bat')
     ].find(file=>file&&fs.existsSync(file))

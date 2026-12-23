@@ -7,38 +7,7 @@ const {token}=require('../cloudfunctions/springShop/domain')
 const {orderWorkbook}=require('../server/workbook.cjs')
 const fs=require('node:fs')
 
-function memory() {
-  let rows=new Map()
-  let previous=Promise.resolve()
-  const match=f=>[...rows.values()].filter(row=>Object.entries(f).every(([k,v])=>{
-    if(k==='expired') return row.expires>0&&row.expires<=v
-    if(k==='paidSince') return row.paidAt>=v
-    if(k==='from') return row.created>=v
-    if(k==='to') return row.created<v
-    if(k==='keyword') return row.search.includes(v)
-    return row[k]===v
-  }))
-  const driver=map=>({
-    get:async key=>structuredClone(map.get(key)),
-    put:async(k,v)=>map.set(k,structuredClone(v))
-  })
-  return {
-    ensure:async()=>{},
-    get:key=>driver(rows).get(key),put:(key,value)=>driver(rows).put(key,value),
-    list:async(f,offset,n)=>match(f).sort((a,b)=>b.sort.localeCompare(a.sort)).slice(offset,offset+n),
-    count:async f=>match(f).length,
-    atomic:fn=>{
-      const result=previous.then(async()=>{
-        const draft=structuredClone(rows)
-        const res=await fn(driver(draft))
-        rows=draft
-        return res
-      })
-      previous=result.catch(()=>{})
-      return result
-    }
-  }
-}
+const {memory}=require('./memory.cjs')
 
 test('微信资料按身份隔离，头像与昵称同步，恢复印章后清除缩略图',async()=>{
   const store=memory(),shop=service(store)
@@ -182,14 +151,21 @@ test('小程序云模式没有本机降级，不接收冒用 AppID',async()=>{
     getStorageSync:k=>storage.get(k),setStorageSync:(k,v)=>storage.set(k,v),
     cloud:{init:opts=>{init=opts},callFunction:async({name,data,config})=>{
       assert.equal(name,'springShop')
-      assert.equal(config.env,env)
+      assert.equal(config.env,env||'local-test-only')
       assert(!data.input.openid)
       return {result:data.method==='login'?{status:200,data:{token:'private'}}:{status:401,message:'请重新登录'}}
     }}
   }
   const api=require('../.build/api/client')
+  const config=require('../.build/config/cloud')
+  assert.equal(config.cloudEnv,env)
+  if (!env) {
+    await assert.rejects(api.login(),/尚未配置/)
+    assert.equal(init,undefined)
+    config.cloudEnv='local-test-only'
+  }
   await api.login()
-  assert.equal(init.env,env)
+  assert.equal(init.env,env||'local-test-only')
   assert.equal(api.session(),'private')
   await assert.rejects(api.request('profile'),/重新登录/)
   assert.equal(api.session(),'')

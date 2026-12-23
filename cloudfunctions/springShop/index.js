@@ -8,12 +8,16 @@ const {storeFor}=require('./store')
 const {service}=require('./shop')
 const {ShopError,check}=require('./domain')
 const {env,appid}=require('./project.json')
-const deskKey=fs.readFileSync(path.join(__dirname,'desk-public.pem'),'utf8')
+const {cloudPay,notificationId}=require('./cloud-pay')
+const keyFile=path.join(__dirname,'desk-public.pem')
+const deskKey=fs.existsSync(keyFile)?fs.readFileSync(keyFile,'utf8'):null
 
 cloud.init({env:cloud.DYNAMIC_CURRENT_ENV})
 const store=storeFor(tcb.init({env:tcb.SYMBOL_CURRENT_ENV}))
-const shop=service(store)
+const gateway=cloudPay(cloud.cloudPay)
+const shop=service(store,gateway)
 async function desktop(event) {
+  check(deskKey,'电脑端尚未配对',403)
   const {payload,signature}=event
   check(typeof payload==='string' && typeof signature==='string' &&
     crypto.verify(null,Buffer.from(payload),deskKey,Buffer.from(signature,'base64')),'电脑签名无效',403)
@@ -30,16 +34,21 @@ async function desktop(event) {
   return shop.desk(method,input)
 }
 exports.main=async event=>{
+  const orderId=notificationId(event)
   try {
     const ctx=cloud.getWXContext()
-    check((ctx.ENV||process.env.TCB_ENV||process.env.SCF_NAMESPACE)===env,'商城环境不一致',403)
+    check(env && (ctx.ENV||process.env.TCB_ENV||process.env.SCF_NAMESPACE)===env,'商城环境不一致',403)
+    if (orderId) {
+      check(!ctx.OPENID && await shop.paymentNotification(orderId),'支付通知待核实',409)
+      return {errcode:0,errmsg:'OK'}
+    }
     if (!ctx.OPENID && event.Type==='Timer' && event.TriggerName==='springGiftExpiry') {
-      return {status:200,data:{expired:await shop.sweep()}}
+      return {status:200,data:await shop.sweep()}
     }
     check(ctx.APPID===appid && ctx.OPENID,'微信登录状态无效，请重新编译或登录',401)
     // 仅回传校验结果。即使文档服务不可用，也能单独核对微信身份链路。
     if (event.method==='health' && !event.signature && !event.payload) {
-      const report={wechat:true,env,database:false}
+      const report={wechat:true,env,database:false,paymentConfigured:!!gateway}
       try {
         await shop.ready()
         report.database=true
@@ -53,6 +62,10 @@ exports.main=async event=>{
     } else data=await shop.wechat(ctx,event)
     return {status:200,data}
   } catch(e) {
+    if (orderId) {
+      console.warn('支付通知待重试',e.status||503)
+      return {errcode:1,errmsg:'RETRY'}
+    }
     if (e instanceof ShopError) return {status:e.status,message:e.message}
     if (/RESOURCE_NOT_FOUND|DOCUMENT_NOT_ENABLED/.test(e.code||'')) {
       return {status:503,message:'商城云数据库尚未就绪，请联系商家检查 Document 服务'}
