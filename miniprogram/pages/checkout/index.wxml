@@ -10,11 +10,13 @@
         <text class="tag">{{receipt.label}}</text>
       </view>
       <view class="receipt-line inline"><text>订单编号</text><text selectable class="order-id">{{receipt.id}}</text></view>
-      <view class="warning" wx:if="{{receipt.deadline}}">{{receipt.pending ? '核定运费' : '确认到账'}}截止 {{receipt.deadline}}，超时自动取消。</view>
+      <view class="warning" wx:if="{{receipt.deadline}}">{{receipt.pending ? '核定运费' : receipt.online?'微信支付':'确认到账'}}截止 {{receipt.deadline}}，超时未付将取消。</view>
       <greeting wx:if="{{receipt.gift}}" gift="{{receipt.gift}}"/>
       <view class="receipt-line inline"><text>礼盒数量</text><text>{{view.count}} 盒</text></view>
+      <view class="receipt-line inline" wx:if="{{view.netWeight}}"><text>食品净重合计</text><text>{{view.netWeight}}</text></view>
       <view class="receipt-line inline"><text>商品金额</text><text>¥{{view.goods}}</text></view>
       <view class="receipt-line inline"><text>配送费用</text><text>{{view.fee}}</text></view>
+      <view class="note" wx:if="{{view.freightNote}}">{{view.freightNote}}</view>
       <view class="sum inline"><text>订单金额</text><text>¥{{view.amount}}{{view.pending ? ' + 待确认运费' : ''}}</text></view>
     </view>
     <view wx:if="{{receipt.cartWarning}}" class="warning">订单已保存，但购物车未能更新。请手动移除已购礼盒，避免重复提交。</view>
@@ -38,7 +40,7 @@
 <view wx:elif="{{view}}" class="flow-page">
   <view class="flow-banner">
     <view class="serif">核对收货信息</view>
-    <view class="flow-caption">提交不会自动扣款。{{view.pending?'运费核定后请查看订单详情。':online?'提交后可使用微信支付。':'请联系商家确认付款安排。'}}</view>
+    <view class="flow-caption">提交不会自动扣款。{{!address?'请先填写地址以核对运费。':online?(view.pending?'请等商家核定运费，再到订单详情使用微信支付。':'提交后可使用微信支付。'):'微信支付暂未开放，请联系客服确认付款安排。'}}</view>
   </view>
   <view class="flow-body">
     <view class="paper address" bindtap="pickAddress" aria-role="button" aria-label="选择收货地址">
@@ -97,7 +99,9 @@
     </view>
     <view class="paper">
       <view class="receipt-line inline"><text>商品金额</text><text>¥{{view.goods}}</text></view>
-      <view class="receipt-line inline"><text>配送费用</text><text>{{view.fee}}</text></view>
+      <view class="receipt-line inline" wx:if="{{view.netWeight && !pricing}}"><text>食品净重（不含包装）</text><text>{{view.netWeight}}</text></view>
+      <view class="receipt-line inline"><text>配送费用</text><text>{{pricing?'核对中…':view.fee}}</text></view>
+      <view class="note" wx:if="{{view.freightNote && !pricing}}">{{view.freightNote}}</view>
       <view class="sum inline">
         <text>订单金额</text>
         <text>¥{{view.amount}}{{view.pending ? ' + 待确认运费' : ''}}</text>
@@ -110,6 +114,6 @@
       <view class="fine">{{view.pending ? '商品小计（不含运费）' : '订单金额'}}</view>
       <view class="money">¥{{view.amount}}</view>
     </view>
-    <button class="primary submit" disabled="{{submitting}}" loading="{{submitting}}" bindtap="submit">{{address ? '提交订单' : '填写收货地址'}}</button>
+    <button class="primary submit" disabled="{{submitting || pricing}}" loading="{{submitting || pricing}}" bindtap="submit">{{pricing?'核对订单':address ? '提交订单' : '填写收货地址'}}</button>
   </view>
 </view>

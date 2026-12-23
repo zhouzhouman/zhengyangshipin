@@ -1,4 +1,5 @@
 import { createOrder, getAddresses, getProducts } from '../../api/index'
+import { request } from '../../api/client'
 import { payForOrder } from '../../api/payment'
 import { Address } from '../../services/address'
 import { CheckoutSource, Quote, quoteFor, remarkLimit } from '../../services/checkout'
@@ -13,7 +14,21 @@ const wishes=[
   '新岁启封，愿你一路有好风景，心里的愿望都慢慢实现。'
 ]
 
+async function priceOrder(source:CheckoutSource,address:Address|null) {
+  let quote:Quote=quoteFor(source)
+  if (shipping.regional && address) {
+    const items=quote.items.map(({id,count})=>({id,count}))
+    quote=await request<Quote>('checkoutQuote',{addressId:address.id,items})
+  }
+  const minutes=quote.fee===null?shipping.freightMinutes:shipping.payMinutes
+  const span=minutes%60===0 ? minutes/60+' 小时' : minutes+' 分钟'
+  const action=quote.fee===null?'商家核定运费':shipping.wechatPay?'完成微信支付':'商家确认到账'
+  return {quote,view:presentQuote(quote),online:shipping.wechatPay,
+    limitTip:minutes && address?'提交后 '+span+' 内需'+action+'，超时未付款的订单将取消。':''}
+}
+
 Page({
+  quoteSequence:0,
   data: {
     source: null as CheckoutSource | null,
     quote: null as Quote | null,
@@ -30,7 +45,7 @@ Page({
     remarkLimit,
     loading: true,
     error: '',
-    submitting: false,
+    submitting: false, pricing:false,
     paying:false, online:false,
     receipt: null as (ReturnType<typeof orderView> & {cartWarning:boolean}) | null
   },
@@ -47,27 +62,23 @@ Page({
     if (!this.data.receipt && !this.data.submitting) this.load()
   },
   async load() {
+    const seq=++this.quoteSequence
     const { source, selectedId } = this.data
-    this.setData({ loading: true, error: '' })
+    this.setData({ loading: true, pricing:false, error: '' })
     try {
       if (!source) throw new RangeError('请选择要结算的礼盒')
       const [addresses] = await Promise.all([getAddresses(),getProducts()])
-      const quote = quoteFor(source)
       const preferred = addresses.find(a => a.isDefault) || addresses[0]
       const chosen = addresses.find(a => a.id === selectedId)
       const address = chosen || preferred || null
-      const minutes=quote.fee===null?shipping.freightMinutes:shipping.payMinutes
-      const span=minutes%60===0 ? minutes/60+' 小时' : minutes+' 分钟'
-      const action=quote.fee===null?'商家核定运费':shipping.wechatPay?'完成微信支付':'商家确认到账'
-      this.setData({
-        online:shipping.wechatPay,
-        limitTip:minutes?'提交后 '+span+' 内需'+action+'，超时未付款的订单将取消。':'',
-        quote, view: presentQuote(quote), address, selectedId: chosen?.id || '', loading: false
-      })
+      const pricing=await priceOrder(source,address)
+      if (seq!==this.quoteSequence) return
+      this.setData({...pricing,address,selectedId:chosen?.id || '',loading:false})
       if (selectedId && !chosen && address) {
         wx.showToast({ title: '地址已变更，请重新核对', icon: 'none' })
       }
     } catch (error) {
+      if (seq!==this.quoteSequence) return
       this.setData({ loading: false, error: userMessage(error, '订单信息加载失败') })
     }
   },
@@ -83,14 +94,18 @@ Page({
       fail: () => notifyError(null, '暂时无法打开收货地址')
     })
   },
-  changeCount(e: WechatMiniprogram.CustomEvent<{ value: number }>) {
+  async changeCount(e: WechatMiniprogram.CustomEvent<{ value: number }>) {
     const { source, submitting } = this.data
     if (submitting || source?.kind !== 'direct') return
     const next = { ...source, count: e.detail.value }
+    const seq=++this.quoteSequence
     try {
-      const quote = quoteFor(next)
-      this.setData({ source: next, quote, view: presentQuote(quote) })
+      this.setData({pricing:true,source:next})
+      const pricing=await priceOrder(next,this.data.address)
+      if (seq===this.quoteSequence) this.setData({ ...pricing, pricing:false })
     } catch (error) {
+      if (seq!==this.quoteSequence) return
+      this.setData({source:{...source,count:this.data.quote?.count||1},pricing:false})
       notifyError(error, '请调整购买数量')
     }
   },
@@ -119,7 +134,7 @@ Page({
   clearDate() { this.setData({gift:{...this.data.gift,shipDate:''}}) },
   async submit() {
     const { receipt, submitting, source, quote, address, requestId, remark, loading } = this.data
-    if (receipt || submitting || loading || !source || !quote) return
+    if (receipt || submitting || loading || this.data.pricing || !source || !quote) return
     if (!address) {
       this.pickAddress()
       return

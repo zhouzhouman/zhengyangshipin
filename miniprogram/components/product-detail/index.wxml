@@ -22,6 +22,7 @@
       <view class="price">¥ <text class="digits">{{product.unitPrice}}</text></view>
     </view>
     <view class="intro">{{product.introduction}}</view>
+    <view class="note" wx:if="{{product.netGrams}}">每盒食品净重 {{product.netGrams}} g（不含包装）</view>
     <view class="note" wx:if="{{product.stock !== null}}">{{product.stock ? '可售 ' + product.stock + ' 盒' : '暂时售罄'}}</view>
     <view class="row quantity">
       <view>

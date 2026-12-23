@@ -16,6 +16,7 @@
     <view class="paper" wx:if="{{order.deadline && !order.checking}}">
       <view class="inline section"><text>{{order.pending?'等待核定运费':order.online?'剩余付款时间':'等待确认到账'}}</text><text>{{countdown}}</text></view>
       <view class="note">{{order.deadline}} 前需{{order.pending?'由商家核定运费':order.online?'完成微信支付':'由商家确认到账'}}。超时未付款的订单将取消。</view>
+      <button class="plain" wx:if="{{order.pending}}" bindtap="load">刷新运费</button>
     </view>
     <view class="paper" wx:if="{{order.gift}}">
       <view class="section serif">新春赠礼</view>
@@ -26,6 +27,7 @@
       <view class="section serif">配送信息</view>
       <view class="inline meta"><text>物流公司</text><text>{{order.logistics.carrier}}</text></view>
       <view class="inline meta"><text>物流单号</text><text selectable class="code">{{order.logistics.tracking}}</text></view>
+      <view wx:if="{{order.shippingSync && order.status==='待收货' && order.shippingSync.state!=='local'}}" class="note">{{order.shippingSync.state==='synced'?'签收后请通过微信确认收货。':'微信发货信息正在核对，如有疑问请联系客服。'}}</view>
     </view>
     <view class="paper address">
       <view class="inline">
@@ -40,8 +42,10 @@
         <text class="fine">共 {{order.count}} 盒</text>
       </view>
       <order-lines rows="{{order.rows}}" links="{{true}}"/>
+      <view class="inline charge" wx:if="{{order.netWeight}}"><text>食品净重合计</text><text>{{order.netWeight}}</text></view>
       <view class="inline charge"><text>商品金额</text><text>¥{{order.goods}}</text></view>
       <view class="inline charge"><text>配送费用</text><text>{{order.fee}}</text></view>
+      <view class="note" wx:if="{{order.freightNote}}">{{order.freightNote}}</view>
       <view class="inline sum">
         <text>订单金额</text><text>¥{{order.amount}}{{order.pending ? ' + 待确认运费' : ''}}</text>
       </view>

@@ -9,7 +9,7 @@ import { useCloud } from '../../config/cloud'
 
 type Overview = Catalog & { counts: Counts[], members: number }
 type Stats = {
-  totals:{created:number,paid:number,amount:number,boxes:number,shipping:number,average:number,gifts:number}
+  totals:{created:number,paid:number,amount:number,boxes:number,shipping:number,average:number,gifts:number,refunded?:number,refunds?:number}
   trend:{date:string,amount:number,paid:number,created:number}[]
   ranking:{name:string,id:string,boxes:number,amount:number}[]
 }
@@ -22,7 +22,7 @@ type ProductView = ReturnType<typeof showProduct>
 function showStats(data:Stats) {
   const t=data.totals,max=Math.max(1,...data.trend.map(d=>d.amount))
   return {
-    ...t,total:price(t.amount),shipping:price(t.shipping),average:price(t.average),
+    ...t,total:price(t.amount),shipping:price(t.shipping),average:price(t.average),returned:price(t.refunded||0),
     trend:data.trend.slice().reverse().map(d=>({...d,day:d.date.slice(5),value:price(d.amount),pct:Math.round(d.amount/max*100)})),
     ranking:data.ranking.map(r=>({...r,value:price(r.amount)}))
   }
@@ -44,7 +44,7 @@ const messages:Record<Operation,string> = {
   cancel:'确认取消这笔待付款订单并释放库存？',
   freight:'确认该笔订单的配送费用？请先与顾客核对。',
   receipt:'请确认款项已实际到账并核对流水。登记只会更新订单状态，不会向顾客扣款。',
-  ship:'确认包裹已交运，物流公司及运单号均已核实？'
+  ship:'确认包裹已交运、运单号无误？微信订单将同步发货信息，微信可能通知顾客。'
 }
 const price = (n:number|null) => n===null ? '' : (n/100).toFixed(2)
 function fen(value:string|boolean,optional=false) {
@@ -60,7 +60,7 @@ Page({
     stats:null as ReturnType<typeof showStats>|null, payMinutes:1440, freightMinutes:2880,
     ready:false, permitted:false, busy:false, error:'', panel:'orders',
     members:0, counts:[] as Counts[], status:'全部', keyword:'', more:false,
-    products:[] as ProductView[], fee:'',
+    products:[] as ProductView[], fee:'', cloud:useCloud(), suggestedFee:'',
     rows:[] as ReturnType<typeof orderCard>[],
     detail:null as (ReturnType<typeof orderView> & {reference:string}) | null
   },
@@ -156,8 +156,28 @@ Page({
   view(e:WechatMiniprogram.TouchEvent) {
     this.run(async()=>{
       const order=await request<AdminOrder>('adminDetail',{id:e.currentTarget.dataset.id})
-      this.setData({detail:{...orderView(order),reference:order.reference || ''}})
+      this.setData({detail:{...orderView(order),reference:order.reference || ''},suggestedFee:''})
       wx.pageScrollTo({scrollTop:0,duration:0})
+    })
+  },
+  estimateFreight(e:WechatMiniprogram.CustomEvent<{value:FormData}>) {
+    const id=this.data.detail?.id
+    if (!id) return
+    this.run(async()=>{
+      const {fee}=await request<{fee:number}>('adminFreightQuote',{id,extraKg:String(e.detail.value.extraKg).trim()})
+      if (this.data.detail?.id===id) {
+        this.setData({suggestedFee:price(fee)})
+        wx.showToast({title:'已填入参考运费，请核对',icon:'none'})
+      }
+    })
+  },
+  syncShipping() {
+    const id=this.data.detail?.id
+    if (!id) return
+    this.run(async()=>{
+      await request('adminSyncShipping',{id})
+      const order=await request<AdminOrder>('adminDetail',{id})
+      if (this.data.detail?.id===id) this.setData({detail:{...orderView(order),reference:order.reference||''}})
     })
   },
   submit(e:WechatMiniprogram.CustomEvent<{value:FormData}>) {
@@ -167,7 +187,7 @@ Page({
     const id=this.data.detail?.id
     if (this.data.busy || !messages[op]) return
     wx.showModal({
-      title:'请确认',content:messages[op],confirmColor:'#85191c',
+      title:'请确认',content:op==='freight'?'确认本单运费 ¥'+values.fee+'？核定后顾客可按新总额付款。':messages[op],confirmColor:'#85191c',
       success:result=>{
         if (!result.confirm) return
         this.run(async()=>{
@@ -194,6 +214,7 @@ Page({
             await request(product.id?'adminProduct':'adminAddProduct',{
               id:product.id,revision:product.revision,price:fen(values.price),
               stock:stock===''?null:Number(stock),listed:values.listed===true,
+              netGrams:this.data.cloud?(values.netGrams?Number(values.netGrams):null):undefined,
               name:values.name,description:values.description,introduction:values.introduction,
               items:String(values.items).split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
               photoParts:photoParts.length?photoParts:undefined,photoData:useCloud()?'':body

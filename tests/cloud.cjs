@@ -9,6 +9,37 @@ const fs=require('node:fs')
 
 const {memory}=require('./memory.cjs')
 
+test('兼容官方定时来源和已签名的 SCF 定时器，拒绝普通客户端模拟触发',()=>{
+  const {isExpiryTimer}=require('../cloudfunctions/springShop/trigger')
+  const {generateKeyPairSync,sign}=require('node:crypto')
+  const {publicKey,privateKey}=generateKeyPairSync('ed25519')
+  const timer={Type:'Timer',TriggerName:'springGiftExpiry'}
+  const context={SOURCE:'wx_devtools',OPENID:'previous'}
+  assert.equal(isExpiryTimer(timer,{SOURCE:'wx_trigger'},null),true)
+  assert.equal(isExpiryTimer(timer,context,publicKey),false)
+  const proof=target=>sign(null,Buffer.from([timer.TriggerName,target,appid].join('/')),privateKey).toString('base64')
+  assert.equal(isExpiryTimer({...timer,Message:proof('other')},context,publicKey),false)
+  assert.equal(isExpiryTimer({...timer,Message:proof(env)},context,publicKey),true)
+  assert.equal(isExpiryTimer({...timer,Message:proof(env),TriggerName:'other'},context,publicKey),false)
+})
+
+test('云库自检在隔离键中下单，取消后回滚且不修改原有业务数据',async()=>{
+  const {checkDatabase}=require('../cloudfunctions/springShop/check-database')
+  const store=memory()
+  const before={kind:'catalog',products:[{stock:30}]}
+  await store.put('catalog',before)
+  assert.deepEqual(await checkDatabase(store),{order:true,idempotent:true,combinedFreight:true,stockRestored:true,rollback:true})
+  assert.deepEqual(await store.get('catalog'),before)
+  assert.equal(await store.count({}),1)
+})
+
+test('云库读取与建集合都找不到资源时，明确提示检查 Document 服务',async()=>{
+  const {storeFor}=require('../cloudfunctions/springShop/store')
+  const missing=async()=>{throw Object.assign(new Error('missing'),{code:'RESOURCE_NOT_FOUND'})}
+  const store=storeFor({database:()=>({collection:()=>({limit:()=>({get:missing})}),createCollection:missing})})
+  await assert.rejects(store.ensure(),{code:'DOCUMENT_NOT_ENABLED'})
+})
+
 test('微信资料按身份隔离，头像与昵称同步，恢复印章后清除缩略图',async()=>{
   const store=memory(),shop=service(store)
   const call=(OPENID,method,input={},token='')=>shop.wechat({APPID:appid,OPENID},{method,input,token})

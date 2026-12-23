@@ -17,7 +17,7 @@
     <block wx:if="{{detail}}">
       <view class="paper">
         <view class="inline"><text class="section serif">{{detail.label}}</text><button class="plain" bindtap="load">返回订单列表</button></view>
-        <view class="warning" wx:if="{{detail.deadline}}">{{detail.pending?'核定运费':'确认到账'}}截止 {{detail.deadline}}</view>
+        <view class="warning" wx:if="{{detail.deadline}}">{{detail.pending?'核定运费':detail.online?'微信支付':'确认到账'}}截止 {{detail.deadline}}</view>
         <view class="note" wx:if="{{detail.cancelReason}}">{{detail.cancelReason}}</view>
         <view class="note" selectable>{{detail.id}}　{{detail.created}}</view>
         <view class="recipient" selectable>{{detail.recipient}}　{{detail.phone}}</view>
@@ -29,6 +29,9 @@
         </block>
         <view class="line inline" wx:for="{{detail.rows}}" wx:key="id"><text>{{item.name}} × {{item.count}}</text><text>¥{{item.amount}}</text></view>
         <view class="line inline"><text>配送费用</text><text>{{detail.fee}}</text></view>
+        <view class="note" wx:if="{{detail.netWeight}}">食品净重合计 {{detail.netWeight}}，不含包装</view>
+        <view class="warning" wx:if="{{detail.overLimit}}">食品净重已超过单件 50 kg 限制，请与承运方核对拆件方案。</view>
+        <view class="note" wx:if="{{detail.freightNote}}">{{detail.freightNote}}</view>
         <view class="inline section"><text>{{detail.pending ? '商品小计' : '订单金额'}}</text><text>¥{{detail.amount}}</text></view>
         <view wx:if="{{detail.reference}}" class="note" selectable>到账流水　{{detail.reference}}</view>
         <view wx:if="{{detail.logistics}}" class="note" selectable>物流　{{detail.logistics.carrier}}　{{detail.logistics.tracking}}</view>
@@ -36,9 +39,15 @@
       </view>
       <view wx:if="{{detail.status === '待付款'}}" class="paper">
         <form wx:if="{{!detail.deadline}}" data-op="startTimer" bindsubmit="submit"><button disabled="{{busy}}" class="plain" form-type="submit">为旧订单启用倒计时</button></form>
+        <form wx:if="{{detail.canEstimate}}" bindsubmit="estimateFreight">
+          <view class="section serif">运费试算</view>
+          <view class="note">填写承运方核定的整单续重，不含首重。试算不会通知顾客或修改订单。</view>
+          <input name="extraKg" type="digit" disabled="{{busy}}" placeholder="计费续重（kg），无续重填 0"/>
+          <button form-type="submit" class="plain" disabled="{{busy}}">试算并填入运费</button>
+        </form>
         <form wx:if="{{detail.pending}}" data-op="freight" bindsubmit="submit">
           <view class="section serif">核定本单运费</view>
-          <input name="fee" type="digit" placeholder="配送费用（元）"/>
+          <input name="fee" type="digit" value="{{suggestedFee}}" placeholder="最终配送费用（元）"/>
           <button form-type="submit" disabled="{{busy}}">确认运费</button>
         </form>
         <view wx:elif="{{detail.online}}" class="note">微信支付由系统查单确认，请勿另行收款。重新打开详情可核对状态。</view>
@@ -52,7 +61,13 @@
         </form>
         <form wx:if="{{!detail.checking}}" data-op="cancel" bindsubmit="submit"><button class="plain cancel" disabled="{{busy}}" form-type="submit">取消未付款订单</button></form>
       </view>
-      <form wx:if="{{detail.status === '待发货'}}" class="paper" data-op="ship" bindsubmit="submit">
+      <view class="paper" wx:if="{{detail.shippingSync}}">
+        <view class="section serif">微信发货</view>
+        <view class="note">{{detail.shippingSync.label}}</view>
+        <button wx:if="{{detail.status==='待收货' && detail.shippingSync.state!=='local'}}" disabled="{{busy}}" bindtap="syncShipping">核对并同步微信物流</button>
+      </view>
+      <view wx:if="{{detail.refund}}" class="paper">{{detail.refund.label}} · 请在电脑管理端核对退款</view>
+      <form wx:if="{{detail.status === '待发货' && !detail.refund}}" class="paper" data-op="ship" bindsubmit="submit">
         <view class="section serif">登记发货</view>
         <input name="carrier" placeholder="物流公司" maxlength="40"/>
         <input name="tracking" placeholder="物流单号" maxlength="50"/>
@@ -83,6 +98,7 @@
           <view class="inline"><text class="tag">{{item.label}}</text><text class="tag" wx:if="{{item.isGift}}">赠礼 {{item.shipDate}}</text><text class="note">{{item.created}}</text></view>
           <view class="warning" wx:if="{{item.deadline}}">{{item.pending?'核定运费':'确认到账'}}截止 {{item.deadline}}</view>
           <view class="note">{{item.id}}</view>
+          <view wx:if="{{item.shippingSync}}" class="note">{{item.shippingSync.label}}</view>
           <view class="line" wx:for="{{item.rows}}" wx:key="id" wx:for-item="line">{{line.name}} × {{line.count}}</view>
           <view class="inline"><text class="section">¥{{item.amount}}{{item.pending ? ' + 待确认运费' : ''}}</text><text>查看详情　›</text></view>
         </view>
@@ -101,6 +117,7 @@
             <view><view class="section">¥{{stats.average}}</view>客单价</view>
           </view>
           <view class="note">同期下单 {{stats.created}} 笔，已收款赠礼 {{stats.gifts}} 笔。按北京时间统计，销售以登记到账为准。</view>
+          <view class="note" wx:if="{{cloud}}">全额退款 {{stats.refunds||0}} 笔，共 ¥{{stats.returned}}。已冲减原收款日的实收与销量。</view>
         </view>
         <view class="paper">
           <view class="section serif">礼盒销量排行</view>
@@ -129,6 +146,7 @@
         <textarea name="introduction" value="{{editor.introduction}}" maxlength="500" placeholder="礼盒详情介绍"/>
         <textarea class="lines" name="items" value="{{editor.lines}}" maxlength="5050" placeholder="礼盒清单，每行一件，可填写品牌、名称及规格"/>
         <label class="inline">售价（元）<input name="price" type="digit" value="{{editor.amount}}" placeholder="售价"/></label>
+        <label class="inline" wx:if="{{cloud}}">每盒食品净重（克）<input name="netGrams" type="number" value="{{editor.netGrams||''}}" placeholder="不含包装，选填"/></label>
         <label class="inline">可售库存<input name="stock" type="number" value="{{editor.available}}" placeholder="留空不限制库存"/></label>
         <label class="inline">上架 <switch name="listed" checked="{{editor.listed}}" color="#85191c"/></label>
         <button class="save" form-type="submit" disabled="{{busy}}" loading="{{busy}}">保存礼盒</button>

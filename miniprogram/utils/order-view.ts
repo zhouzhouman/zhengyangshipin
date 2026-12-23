@@ -32,6 +32,10 @@ export function presentQuote(quote: Quote) {
     count: quote.count,
     goods: yuan(quote.goods),
     fee: feeLabel(quote.fee),
+    freightNote: quote.freightNote || '',
+    netWeight:quote.netGrams ? (quote.netGrams/1000).toFixed(3)+' kg' : '',
+    overLimit:!!quote.netGrams && quote.netGrams>50000,
+    canEstimate:!!quote.freightRate && quote.fee===null && (!quote.netGrams||quote.netGrams<=50000),
     pending: quote.total === null,
     amount: yuan(quote.total ?? quote.goods)
   }
@@ -48,8 +52,9 @@ export function orderCard(order: OrderSummary) {
     id: order.id,
     status: order.status,
     online,checking,payable,
-    label: checking ? (order.paymentClosing?'取消确认中':'订单核对中') :
-      order.status==='待付款' && order.fee===null ? '待确认运费' : order.status,
+    shippingSync:order.wechatShipping||null, refund:order.refund||null,
+    label: order.refund?.label || (checking ? (order.paymentClosing?'取消确认中':'订单核对中') :
+      order.status==='待付款' && order.fee===null ? '待确认运费' : order.status),
     expiresAt: order.expiresAt||0,
     deadline: order.expiresAt ? dateTime(order.expiresAt) : '',
     cancelReason: order.cancelReason||'',
@@ -72,12 +77,14 @@ export function orderView(order: Order) {
     remark: order.remark,
     source: order.source === 'cart' ? '购物车结算' : '立即购买',
     gift: order.gift||null,
-    caption: order.cancelReason || (card.checking ? '正在核对订单，请稍后下拉刷新，勿重复付款。' :
+    caption: order.refund ? (order.refund.state==='success'?'微信已完成全额退款，到账时间以支付渠道为准。':'商家正在处理退款，本单已暂停发货。') :
+      order.cancelReason || (card.checking ? '正在核对订单，请稍后下拉刷新，勿重复付款。' :
       card.payable ? '请核对金额后使用微信支付。已扣款请下拉刷新，勿重复付款。' :
-      order.status==='待付款' && order.fee===null ? '商家核定运费后，请在订单详情查看应付总额。' : captions[order.status]),
+      order.status==='待付款' && order.fee===null ? '商家核定运费后，请在订单详情点「刷新运费」，核对应付总额。' : captions[order.status]),
     logistics: order.logistics || null,
     history: order.history.slice().reverse().map(event => ({
-      title: card.online && event.status==='待发货' ? '微信支付到账' : events[event.status], time: dateTime(event.at)
+      title: order.refund?.state==='success' && event.status==='已取消' ? '微信全额退款完成' :
+        card.online && event.status==='待发货' ? '微信支付到账' : events[event.status], time: dateTime(event.at)
     }))
   }
 }

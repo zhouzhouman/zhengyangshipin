@@ -1,5 +1,8 @@
 import { deleteOrder, reorder, updateOrder } from '../../api/index'
 import { payForOrder } from '../../api/payment'
+import { request } from '../../api/client'
+import { useCloud } from '../../config/cloud'
+import { openOrderDetail } from '../../utils/order-view'
 import { isClosed, isStatus, OrderAction, OrderStatus } from '../../services/orders'
 import { notifyError } from '../../utils/feedback'
 
@@ -41,6 +44,7 @@ Component({
       const { busy,status,orderId }=this.data
       if (busy || this.data.checking || !isStatus(status) || !orderId) return
       const command = e.currentTarget.dataset.secondary ? 'remove' : primary[status]
+      if (command==='receive' && useCloud() && !this.data.detailed) return openOrderDetail(orderId)
       if (command==='support') { wx.navigateTo({url:'/pages/me/support'}); return }
       const prompt=prompts[command]
       this.setData({busy:true})
@@ -63,6 +67,19 @@ Component({
           await deleteOrder(id)
           this.triggerEvent('removed')
         } else {
+          if (command==='receive' && useCloud()) {
+            const info=await request<{local?:boolean,transactionId?:string}>('receiptInfo',{id})
+            if (!info.local) {
+              const client=wx as typeof wx & {openBusinessView?:(config:{
+                businessType:string,extraData:{transaction_id:string},fail:()=>void
+              })=>void}
+              if (!client.openBusinessView || !info.transactionId) throw new RangeError('请升级微信后确认收货')
+              client.openBusinessView({businessType:'weappOrderConfirm',extraData:{transaction_id:info.transactionId},
+                fail:()=>notifyError(null,'未打开微信确认收货，请稍后重试')})
+              // 返回时详情页 onShow 重新向服务端核对，不能凭客户端回调确认收货。
+              return
+            }
+          }
           const order=await updateOrder(id,command)
           this.triggerEvent('updated')
           wx.showToast({ title:order.paymentClosing?'正在核对支付，稍后刷新':'订单'+order.status,icon:'none' })

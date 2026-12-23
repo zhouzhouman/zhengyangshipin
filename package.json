@@ -6,6 +6,8 @@
     "admin:init": "node server/init.cjs",
     "cloud:configure": "node server/configure-cloud.cjs",
     "cloud:check": "node server/check-cloud.cjs",
+    "cloud:test": "node server/devtools.cjs && node server/check-cloud.cjs --check-database",
+    "payment:verify": "node server/devtools.cjs && node server/check-cloud.cjs --verify-payment",
     "test": "tsc && node test.cjs && node --test tests/shop.cjs tests/commerce.cjs tests/cloud.cjs tests/payment.cjs"
   },
   "devDependencies": {

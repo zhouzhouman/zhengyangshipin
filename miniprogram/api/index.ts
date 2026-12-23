@@ -8,7 +8,7 @@ import { request } from './client'
 import { previewCatalogOnly } from '../config/cloud'
 import { previewProducts } from '../data/preview'
 
-export interface Catalog {products: Product[], fee: number | null, payMinutes:number, freightMinutes:number,wechatPay?:boolean}
+export interface Catalog {products: Product[], fee: number | null, payMinutes:number, freightMinutes:number,wechatPay?:boolean,regional?:boolean}
 export interface Counts {status: OrderStatus, count: number}
 export interface OrderList {items: OrderSummary[], more: boolean}
 export interface Account extends UserInfo {admin: boolean, counts: Counts[], addressCount: number}
@@ -24,6 +24,7 @@ export function getProducts() {
       shipping.payMinutes = data.payMinutes
       shipping.freightMinutes = data.freightMinutes
       shipping.wechatPay = !!data.wechatPay
+      shipping.regional = data.regional===true
       return products.filter(p => p.listed)
     }).finally(() => { reading = undefined })
   }

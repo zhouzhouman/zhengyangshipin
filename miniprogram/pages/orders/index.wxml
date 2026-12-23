@@ -23,7 +23,7 @@
         <text class="status {{item.closed ? 'closed' : ''}}">{{item.label}}</text>
       </view>
       <view class="code">订单号 {{item.id}}</view>
-      <view class="note" wx:if="{{item.deadline}}">{{item.pending?'核定运费':'确认到账'}}截止 {{item.deadline}}</view>
+      <view class="note" wx:if="{{item.deadline}}">{{item.pending?'核定运费':item.online?'微信支付':'确认到账'}}截止 {{item.deadline}}</view>
       <view class="note" wx:if="{{item.cancelReason}}">{{item.cancelReason}}</view>
       <view class="tag" wx:if="{{item.isGift}}">新春赠礼 {{item.shipDate}}</view>
       <order-lines rows="{{item.rows}}"/>

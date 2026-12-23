@@ -40,7 +40,7 @@ Page({
   async refresh() {
     try {
       await getProducts()
-      this.setData({ delivery: feeLabel(shipping.feeFen) })
+      this.setData({ delivery: shipping.regional?'按地区和重量核定':feeLabel(shipping.feeFen) })
       this.display(getCart())
     } catch (error) {
       this.setData({ cart: null, error: cartError(error) })

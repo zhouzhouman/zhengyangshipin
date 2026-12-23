@@ -9,14 +9,15 @@ const {service}=require('./shop')
 const {ShopError,check}=require('./domain')
 const {env,appid}=require('./project.json')
 const {cloudPay,notificationId}=require('./cloud-pay')
+const {isExpiryTimer}=require('./trigger')
 const keyFile=path.join(__dirname,'desk-public.pem')
 const deskKey=fs.existsSync(keyFile)?fs.readFileSync(keyFile,'utf8'):null
 
 cloud.init({env:cloud.DYNAMIC_CURRENT_ENV})
 const store=storeFor(tcb.init({env:tcb.SYMBOL_CURRENT_ENV}))
 const gateway=cloudPay(cloud.cloudPay)
-const shop=service(store,gateway)
-async function desktop(event) {
+const shop=service(store,gateway,require('./wechat-shipping').shippingAPI(cloud.openapi))
+async function desktop(event,ctx) {
   check(deskKey,'电脑端尚未配对',403)
   const {payload,signature}=event
   check(typeof payload==='string' && typeof signature==='string' &&
@@ -31,6 +32,8 @@ async function desktop(event) {
     used.list.push({at,nonce})
     await tx.put('deskNonces',used)
   })
+  if (method==='checkDatabase') return require('./check-database').checkDatabase(store)
+  if (method==='verifyPayment') return shop.verifyPayment(ctx.OPENID,ctx.CLIENTIP||ctx.CLIENTIPV6)
   return shop.desk(method,input)
 }
 exports.main=async event=>{
@@ -39,26 +42,33 @@ exports.main=async event=>{
     const ctx=cloud.getWXContext()
     check(env && (ctx.ENV||process.env.TCB_ENV||process.env.SCF_NAMESPACE)===env,'商城环境不一致',403)
     if (orderId) {
-      check(!ctx.OPENID && await shop.paymentNotification(orderId),'支付通知待核实',409)
+      check(ctx.SOURCE==='wx_paycallback' && await shop.paymentNotification(orderId),'支付通知待核实',409)
       return {errcode:0,errmsg:'OK'}
     }
-    if (!ctx.OPENID && event.Type==='Timer' && event.TriggerName==='springGiftExpiry') {
-      return {status:200,data:await shop.sweep()}
+    if (isExpiryTimer(event,ctx,deskKey)) {
+      const data=await shop.sweep()
+      await store.put('timerDiag',{kind:'timerDiag',at:Date.now(),failed:data.payments.failed,
+        shippingIssues:data.deliveries.failed,refundIssues:data.refundChecks.failed,receiptIssues:data.receipts.failed})
+      return {status:200,data}
     }
     check(ctx.APPID===appid && ctx.OPENID,'微信登录状态无效，请重新编译或登录',401)
     // 仅回传校验结果。即使文档服务不可用，也能单独核对微信身份链路。
     if (event.method==='health' && !event.signature && !event.payload) {
-      const report={wechat:true,env,database:false,paymentConfigured:!!gateway}
+      const report={wechat:true,env,database:false,paymentConfigured:!!gateway,paymentReady:false}
       try {
         await shop.ready()
         report.database=true
+        const [ready,last]=await Promise.all([shop.paymentReady(),store.get('timerDiag')])
+        report.paymentReady=ready
+        report.timerRecent=!!last && Date.now()-last.at<3*60000
+        report.paymentRetryPending=!!last?.failed
       } catch(e) {report.error=String(e.code||'UNAVAILABLE').slice(0,55)}
       return {status:200,data:report}
     }
     let data
     if (event.signature || event.payload) {
       await shop.ready()
-      data=await desktop(event)
+      data=await desktop(event,ctx)
     } else data=await shop.wechat(ctx,event)
     return {status:200,data}
   } catch(e) {

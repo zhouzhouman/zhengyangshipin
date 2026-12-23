@@ -28,7 +28,9 @@ export function quoteFor(source: CheckoutSource) {
   return { items, count: cart.selectedCount, goods: cart.amount, fee, total }
 }
 
-export type Quote = ReturnType<typeof quoteFor>
+export type Quote = ReturnType<typeof quoteFor> & {
+  freightNote?:string, netGrams?:number|null, freightRate?:{province:string,first:number,extra:number}
+}
 
 export function feeLabel(fee: number | null) {
   return fee === null ? '待确认' : '¥' + yuan(fee)

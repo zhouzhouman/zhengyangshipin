@@ -1,7 +1,8 @@
 'use strict'
-const {check,token,digest,text,day,cents,addressFields,productFields}=require('./domain')
+const {check,token,digest,text,day,cents,addressFields,productFields,quote}=require('./domain')
 const orders=require('./orders')
 const {payments}=require('./payments')
+const {estimate}=require('./freight')
 const seed=require('./catalog.json')
 const {appid,env}=require('./project.json')
 
@@ -12,7 +13,7 @@ function initialCatalog() {
 function viewCatalog(shop,staff) {
   const {fee,payMinutes,freightMinutes}=shop
   const products=shop.products.filter(p=>staff||!p.archived).map(({epoch,...p})=>p)
-  return {fee,payMinutes,freightMinutes,products}
+  return {fee,payMinutes,freightMinutes,products,regional:fee===null}
 }
 function changeAddress(user,method,input) {
   const list=user.addresses
@@ -126,8 +127,10 @@ async function setProfile(tx,user,input) {
   Object.assign(user,result,{profileConfirmed:true})
   return result
 }
-function service(store,gateway=null) {
+function service(store,gateway=null,shippingAPI=null) {
   const pay=payments(store,gateway)
+  const shipping=require('./wechat-shipping').shippingService(store,shippingAPI)
+  const refunds=require('./refunds').refunds(store,gateway)
   let initialized
   async function setup() {
     await store.ensure()
@@ -170,15 +173,30 @@ function service(store,gateway=null) {
     const key=orders.orderKey(id)
     let row=await store.get(key)
     orders.requireOrder(row,uid)
+    if (row.status==='待收货' && row.order.wechatShipping?.state==='synced') {
+      await shipping.sync(id,true)
+      row=await store.get(key)
+    }
     if (row.pay && row.status==='待付款') {
       try { await pay.sync(row) }
       catch { return {...row.order,paymentChecking:true} }
       row=await store.get(key)
     }
-    return {...orders.requireOrder(row,uid),...(uid?{}:{reference:row.reference})}
+    return {...orders.requireOrder(row,uid),...(uid?{}:{reference:row.reference,
+      notifiedAt:row.notifiedAt||0,reconciliation:row.reconciliation||null,
+      refundNumber:row.refundRequest?.id||'',refundReason:row.refundRequest?.reason||'',
+      refundReference:row.refundReference||''})}
   }
-  async function customer(uid,auth,method,input,openid) {
+  async function customer(uid,auth,method,input,openid,ip) {
     const actor={name:'微信/'+uid.slice(1,9),uid,staff:false}
+    if (method==='receiptInfo') {
+      await session(store,uid,auth)
+      const row=await store.get(orders.orderKey(input.id)),o=orders.requireOrder(row,uid)
+      check(o.status==='待收货','请刷新订单',409)
+      if (!o.wechatShipping || o.wechatShipping.state==='local') return {local:true}
+      check(o.wechatShipping.state==='synced','微信发货信息尚未确认，请联系商家核对',409)
+      return {transactionId:row.reference}
+    }
     if (method==='update' && input.action==='cancel') {
       const row=await store.atomic(async tx=>{
         await session(tx,uid,auth)
@@ -186,10 +204,15 @@ function service(store,gateway=null) {
       })
       return pay.sync(row)
     }
-    if (['profile','orders','order','addresses','preparePayment','paymentStatus'].includes(method)) {
+    if (['profile','orders','order','addresses','checkoutQuote','preparePayment','paymentStatus'].includes(method)) {
       const user=await session(store,uid,auth)
       if (method==='addresses') return user.addresses
-      if (method==='preparePayment') return pay.prepare(input.id,uid,openid)
+      if (method==='checkoutQuote') {
+        const address=user.addresses.find(a=>a.id===input.addressId)
+        check(address,'地址已变更，请重新选择',409)
+        return quote(input.items,await store.get('catalog'),address.region[0])
+      }
+      if (method==='preparePayment') return pay.prepare(input.id,uid,openid,ip)
       if (method==='paymentStatus') {
         const row=await store.get(orders.orderKey(input.id))
         orders.requireOrder(row,uid)
@@ -222,7 +245,7 @@ function service(store,gateway=null) {
         case 'saveProfile': result=await setProfile(tx,user,input);break
         case 'saveAddress': case 'deleteAddress': case 'setDefault':
           result=changeAddress(user,method,input);break
-        case 'create': return orders.create(tx,user,input,!!gateway)
+        case 'create': return orders.create(tx,user,input,await pay.enabled(tx))
         case 'update': return orders.update(tx,actor,input)
         case 'hide': {
           const key=orders.orderKey(input.id)
@@ -246,6 +269,27 @@ function service(store,gateway=null) {
   }
   async function admin(actor,method,input) {
     await authorize(store,actor)
+    if (method==='adminShippingStatus') {
+      check(shippingAPI,'微信发货服务未配置',503)
+      return shippingAPI.status()
+    }
+    if (method==='adminSyncShipping') return (await shipping.sync(input.id))||{label:'正在核对，请稍后刷新'}
+    if (method==='adminRefund'||method==='adminCheckRefund') {
+      check(actor.web,'请在配对电脑上核对退款',403)
+      return method==='adminRefund'?refunds.start(actor,input):refunds.query(input.id)
+    }
+    if (method==='adminReconcilePayment') {
+      check(actor.web && gateway,'请在配对电脑上核对微信交易',403)
+      const row=await store.get(orders.orderKey(input.id))
+      check(row?.paidAt && row.pay?.merchant===gateway.merchant && row.reference,'未找到该商户收款记录',404)
+      const verification=await pay.reconcile(row)
+      let shippingState=null,shippingError=null
+      const [fulfillment,history]=await Promise.allSettled([
+        shippingAPI?shippingAPI.getOrder(row):Promise.resolve(null),gateway.refundHistory(row)])
+      if (fulfillment.status==='fulfilled') shippingState=fulfillment.value?.orderState??null
+      else shippingError=String(Number(fulfillment.reason?.errCode)||fulfillment.reason?.status||'UNAVAILABLE')
+      return {...verification,shippingState,shippingError,refundHistory:history.value||'unknown'}
+    }
     if (method==='adminPhoto') return uploadPart(store,input)
     if (method==='account') return {bound:!!(await store.get('operator'))?.uid,env}
     if (method==='adminOverview') {
@@ -262,6 +306,15 @@ function service(store,gateway=null) {
       return rows
     }
     if (method==='adminDetail') return detail(input.id)
+    if (method==='adminFreightQuote') {
+      const order=orders.requireOrder(await store.get(orders.orderKey(input.id)))
+      check(order.status==='待付款' && order.fee===null && order.expiresAt>Date.now(),'请刷新订单再核定运费',409)
+      check(order.freightRate,'该订单没有地区报价，请手动核定运费')
+      check(!order.netGrams || order.netGrams<=50000,'单件限重 50 kg，请先核对拆件方案')
+      const fee=estimate(order.freightRate,input.extraKg)
+      check(fee!==null,'请填写 0 至 50 kg 以内的计费续重，最多三位小数')
+      return {fee}
+    }
     if (method==='adminUpdate' && input.action==='cancel') {
       const row=await store.atomic(async tx=>{
         await authorize(tx,actor)
@@ -312,23 +365,27 @@ function service(store,gateway=null) {
     if (method==='login' && !actor.web) return login(actor.uid,input.initialProfile)
     if (['catalog','profile','order','orders','create','adminOrders','adminDetail','adminOverview','adminExport'].includes(method))
       await orders.expire(store)
-    if (method==='catalog') return {...viewCatalog(await store.get('catalog'),false),wechatPay:!!gateway}
+    if (method==='catalog') return {...viewCatalog(await store.get('catalog'),false),wechatPay:await pay.enabled()}
     if (actor.web || method.startsWith('admin')) return admin({...actor,staff:true},method,input)
-    return customer(actor.uid,actor.auth,method,input,actor.openid)
+    return customer(actor.uid,actor.auth,method,input,actor.openid,actor.ip)
   }
   return {
     ready,
     wechat(context,event) {
       check(context.APPID===appid && context.OPENID,'请在本小程序中登录',401)
       const uid='u'+digest(appid+'/'+context.OPENID).slice(0,30)
-      return run({uid,openid:context.OPENID,web:false,name:'微信/'+uid.slice(1,9),auth:event.token},event.method,event.input)
+      return run({uid,openid:context.OPENID,ip:context.CLIENTIP||context.CLIENTIPV6,
+        web:false,name:'微信/'+uid.slice(1,9),auth:event.token},event.method,event.input)
     },
+    paymentReady:pay.enabled,
+    verifyPayment:pay.verify,
     desk(method,input) { return run({web:true,name:'电脑/admin'},method,input) },
     async paymentNotification(id) { await ready();return pay.notify(id) },
     async sweep() {
       await ready()
       const expired=await orders.expire(store)
-      return {expired,payments:await pay.sweep()}
+      const [payments,deliveries,refundChecks,receipts]=await Promise.all([pay.sweep(),shipping.sweep(),refunds.sweep(),pay.reconcileDue()])
+      return {expired,payments,deliveries,refundChecks,receipts}
     }
   }
 }

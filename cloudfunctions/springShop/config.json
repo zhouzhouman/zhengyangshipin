@@ -1,5 +1,10 @@
 {
-  "permissions": { "openapi": [] },
+  "permissions": { "openapi": [
+    "wxa.sec.order.isTradeManaged",
+    "wxa.sec.order.getOrder",
+    "wxa.sec.order.uploadShippingInfo",
+    "logistics.getAllDelivery"
+  ] },
   "triggers": [
     { "name": "springGiftExpiry", "type": "timer", "config": "0 */1 * * * * *" }
   ]

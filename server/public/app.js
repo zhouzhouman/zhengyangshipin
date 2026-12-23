@@ -68,7 +68,8 @@ async function show(which) {
     const rows=await api('adminAudit')
     const labels={adminExport:'导出订单',adminArchive:'删除礼盒',adminRestore:'恢复礼盒',adminAddProduct:'新增礼盒',timeout:'超时取消',startTimer:'启用倒计时',adminTimers:'修改时限',adminProduct:'修改礼盒',adminFee:'设置运费（分）',ship:'登记发货',cancel:'取消订单',receive:'确认收货',
       password:'修改密码',bindCode:'生成绑定码',bind:'绑定微信',unbind:'解绑微信',receipt:'核实收款',freight:'确认运费',
-      wechatPay:'微信支付到账',requestClose:'申请微信关单'}
+      wechatPay:'微信支付到账',trialPaid:'真机测试到账 0.01 元',openPaymentTrial:'开通真机支付测试',requestClose:'申请微信关单',
+      syncShipping:'微信发货同步',refundRequest:'提交微信退款',refundStatus:'核对退款',refundPaid:'微信退款成功',reconcile:'核对收款'}
     html=`<section><h2>最近 50 次操作</h2>${rows.map(r=>`<div class="line flex"><span>${date(r.at)}</span><span>${esc(r.actor)}</span><span>${esc(labels[r.action]||r.action)}</span><span>${esc(r.subject)}</span></div>`).join('')||'暂无操作'}</section>`
   } else {
     const overview=await api('adminOverview')
@@ -80,10 +81,10 @@ async function show(which) {
       <section><div class="row"><h2>${esc(filter)}订单</h2><small>微信用户 ${overview.members} 人</small></div>
         <form class="flex" id="search"><input name="keyword" value="${esc(keyword)}" placeholder="订单号或礼盒名称" maxlength="64">${field('从','from',from,'date','')}${field('至','to',to,'date','')}<button>搜索</button>${btn('filter','全部订单','全部')}${btn('refresh','刷新')}</form>
         <div class="row tools"><small>按下单日期筛选 · 北京时间</small><div class="flex">
-          ${btn('export','导出 Excel')}${btn('batch','批量发货','','')}</div></div>
-        ${list.items.map(o=>`<div class="line flex">${o.status==='待发货'?`<input aria-label="选择订单 ${esc(o.id)}" type="checkbox" name="shipId" value="${esc(o.id)}">`:''}<span>${esc(o.id)}<br><small>${date(o.createdAt)}</small></span>
-        <span>${o.items.map(i=>esc(i.name)+' × '+i.count).join('<br>')}</span>
-        <span>${money(o.total)}${o.isGift?'<br><small>赠礼 '+esc(o.shipDate)+'</small>':''}</span><span><b class="tag">${displayStatus(o)}</b><br><small>${timeLimit(o)}</small></span>${btn('detail','查看订单',o.id)}</div>`).join('')||'<p>没有符合条件的订单</p>'}
+          ${account.env?btn('shippingStatus','检查微信发货权限'):''}${btn('export','导出 Excel')}${btn('batch','批量发货','','')}</div></div>
+        ${list.items.map(o=>`<div class="line flex">${o.status==='待发货'&&!o.refund?`<input aria-label="选择订单 ${esc(o.id)}" type="checkbox" name="shipId" value="${esc(o.id)}">`:''}<span>${esc(o.id)}<br><small>${date(o.createdAt)}</small></span>
+        <span>${o.items.map(i=>esc(i.name)+' × '+i.count).join('<br>')}${o.reconciliation?.matched===false?'<br><b>待复核微信收款</b>':''}</span>
+        <span>${money(o.total)}${o.isGift?'<br><small>赠礼 '+esc(o.shipDate)+'</small>':''}</span><span><b class="tag">${displayStatus(o)}</b><br><small>${o.wechatShipping?esc(o.wechatShipping.label):timeLimit(o)}</small></span>${btn('detail','查看订单',o.id)}</div>`).join('')||'<p>没有符合条件的订单</p>'}
         <div class="flex">${offset?btn('prev','上一页'):''}${list.more?btn('next','下一页'):''}</div></section>`
     }
   }
@@ -96,7 +97,12 @@ async function detail(id) {
   let actions=''
   if (o.status==='待付款') {
     actions=`<section>${o.fee==null?
-      `<h2>核定运费</h2><form id="freight" class="flex">${amount('运费（元）','fee',null)}<button>确认运费</button></form>`:
+      `<h2>核定运费</h2>
+      ${o.freightRate && (!o.netGrams||o.netGrams<=50000)?`<form id="estimateFreight" class="flex">
+        ${field('整单计费续重（kg，不含首重）','extraKg','','number','required min="0" max="49.999" step="0.001" placeholder="无续重填 0"')}
+        <button class="ghost">试算并填入运费</button></form>
+        <p>先核对承运方的打包重量和首重标准。试算只填入参考金额，确认后才允许顾客付款。</p>`:''}
+      <form id="freight" class="flex">${amount('最终运费（元）','fee',null)}<button>确认运费</button></form>`:
       o.paymentMethod==='wechat'?
       `<h2>微信支付</h2><p>${o.paymentClosing?'取消确认中，待微信关单后释放库存。':'系统查单确认到账，请勿另行收款。'}重新打开详情可核对状态。</p>`:
       `<h2>登记已核实的到账记录</h2><p>此单采用人工核账。此操作不会从顾客账户扣款，请先核对商户账单。</p>
@@ -104,13 +110,17 @@ async function detail(id) {
       <label class="inline"><input required type="checkbox" name="verified">已核实到账</label><button>登记收款</button></form>`}
       ${!o.expiresAt?btn('startTimer','启用倒计时',o.id):''}
       ${o.paymentClosing?'':btn('cancel','取消未付款订单',o.id)}</section>`
-  } else if (o.status==='待发货') actions=`<section><h2>登记发货</h2><form class="flex" id="ship">${field('物流公司','carrier')}${field('物流单号','tracking')}<button>确认已交运</button></form></section>`
+  } else if (o.status==='待发货' && !o.refund) actions=`<section><h2>登记发货</h2><form class="flex" id="ship">${field('物流公司或编码','carrier')}${field('物流单号','tracking')}<button>确认已交运</button></form></section>`
+  actions+=settlementTools(o)
   screenArea.innerHTML=`<section><div class="row"><h2>${esc(o.id)} · ${displayStatus(o)}</h2>${btn('refresh','返回列表')}</div>
     <strong>${timeLimit(o)}</strong>
     <p>${esc(a.name)}　${esc(a.phone)}　${esc(a.region.join(' '))} ${esc(a.detail)}</p>
     <p>买家备注　${esc(o.remark||'无')}</p>
     ${o.items.map(i=>`<div class="line row"><span>${esc(i.name)} × ${i.count}</span><strong>${money(i.lineAmount)}</strong></div>`).join('')}
     <div class="line row"><span>商品 ${money(o.goods)}　配送 ${money(o.fee)}</span><b class="money">${money(o.total)}</b></div>
+    ${o.netGrams?'<p>合计食品净重 '+esc((o.netGrams/1000).toFixed(3))+' kg（不含包装）</p>':''}
+    ${o.freightNote?'<p>'+esc(o.freightNote)+'</p>':''}
+    ${o.netGrams>50000?'<p>食品净重已超过单件 50 kg 限制，请与承运方核对拆件方案。</p>':''}
     ${o.reference?'<p>到账流水　'+esc(o.reference)+'</p>':''}
     ${o.logistics?'<p>物流　'+esc(o.logistics.carrier)+'　'+esc(o.logistics.tracking)+'</p>':''}
     ${o.history.map(e=>`<p>${date(e.at)}　${e.status}</p>`).join('')}</section>${giftBlock(o)}${actions}`
@@ -182,6 +192,22 @@ document.addEventListener('click',event=>{
     if (act==='filter') { offset=0; keyword=''; from='';to=''; filter=value; await show('orders') }
     if (act==='refresh') await show(page==='dashboard'?'dashboard':'orders')
     if (act==='detail') await detail(value)
+    if (act==='shippingStatus') {
+      const info=await api('adminShippingStatus')
+      const status=info.managed===true?'已开通微信发货管理':info.managed===false?'未开通微信发货管理':'未确认发货权限（'+info.managementError+'），请核对小程序后台'
+      alert(status+'\n可识别的快递公司及编码\n'+info.carriers.map(c=>c.name+' '+c.code).join('、'))
+    }
+    if (act==='syncShipping'||act==='checkRefund') {
+      const result=await api(act==='syncShipping'?'adminSyncShipping':'adminCheckRefund',{id:value})
+      await detail(value)
+      notify(result.label)
+    }
+    if (act==='reconcile') {
+      const result=await api('adminReconcilePayment',{id:value})
+      await detail(value)
+      const note={found:'。微信另有退款记录，请核对商户账单',denied:'。微信退款查询未获授权',unknown:'。暂未确认退款记录'}
+      notify(result.matched?'原收款金额、付款人及交易流水一致 '+money(result.amount)+(note[result.refundHistory]||''):'未核对成功，请查商户账单')
+    }
     if (act==='prev' || act==='next') { offset=Math.max(0,offset+(act==='next'?20:-20)); await show('orders') }
     if (act==='cancel' && confirm('确认取消这笔未付款订单并释放库存？')) {
       await api('adminUpdate',{id:value,action:'cancel'})
@@ -206,7 +232,7 @@ document.addEventListener('submit',event=>{
       const rows=[...form.querySelectorAll('.shiprow')].map(row=>Object.fromEntries(
         [...row.querySelectorAll('input')].map(el=>[el.name,el.value.trim()])))
       if (!rows.length) throw Error('请先填写要发货的订单')
-      if (confirm('已校对并实际交运这 '+rows.length+' 笔订单？确认后订单将转为待收货。')) {
+      if (confirm('已校对并实际交运这 '+rows.length+' 笔订单？确认后将同步微信发货信息，微信可能通知顾客。')) {
         await api('adminShipBatch',{rows})
         offset=0
         await show('orders')
@@ -226,15 +252,34 @@ document.addEventListener('submit',event=>{
         const id=form.dataset.product
         await api(id?'adminProduct':'adminAddProduct',{id,revision:Number(form.dataset.revision),
           price:fen(data.price),stock:data.stock===''?null:Number(data.stock),listed:!!data.listed,
+          netGrams:data.netGrams===undefined?undefined:data.netGrams===''?null:Number(data.netGrams),
           name:data.name,description:data.description,introduction:data.introduction,
           items:data.items.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),photoData:await readPhoto(data.photo)})
       }
       await show('products')
       notify('已保存')
     }
+    if (action==='estimateFreight') {
+      const id=current.id
+      const {fee}=await api('adminFreightQuote',{id,extraKg:data.extraKg.trim()})
+      if (current?.id===id && form.isConnected) {
+        document.querySelector('#freight input[name=fee]').value=(fee/100).toFixed(2)
+        notify('参考运费 '+money(fee)+'，请核对后确认。')
+      }
+    }
+    if (action==='refund') {
+      const {id,total}=current
+      const suffix=data.suffix.trim().toUpperCase()
+      if (suffix!==id.slice(-6)) throw Error('订单号后六位不一致')
+      if (!confirm('确认对订单 '+id+' 原路全额退款 '+money(total)+'？这将发起真实退款。')) return
+      const result=await api('adminRefund',{id,amount:total,suffix,reason:data.reason.trim(),confirmed:true})
+      await detail(id)
+      notify(result.label)
+    }
     if (['freight','receipt','ship'].includes(action)) {
-      const message={freight:'确认本单运费？',receipt:'请再次确认款项已实际到账，登记后订单进入待发货。',ship:'确认包裹已交给物流公司？'}
-      if (!confirm(message[action])) return
+      const message=action==='freight'?'确认本单运费 '+money(fen(data.fee))+'？核定后顾客可按新总额付款。':
+        action==='receipt'?'请再次确认款项已实际到账，登记后订单进入待发货。':'确认包裹已交运？微信订单将同步发货信息，微信可能通知顾客。'
+      if (!confirm(message)) return
       const id=current.id
       await api('adminUpdate',{id,action,...data,amount:data.amount?fen(data.amount):undefined,
         fee:data.fee?fen(data.fee):undefined,verified:data.verified==='on'})

@@ -22,7 +22,7 @@ async function invokeCloud<T>(method:string,body:object,token:string) {
   }
   const result=response.result as {status:number,data?:T,message?:string}|undefined
   if (result?.status===200 && typeof result.data!=='undefined') {
-    if (['catalog','adminOverview','order','orders','adminOrders','adminDetail'].includes(method)) {
+    if (['catalog','adminOverview','order','orders','adminOrders','adminDetail','checkoutQuote','create'].includes(method)) {
       await cachePictures(result.data,key=>invokeCloud<string>('photo',{key},''))
     }
     return result.data

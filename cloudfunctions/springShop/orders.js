@@ -24,7 +24,7 @@ async function create(tx,user,input,wechatPay=false) {
   check(chosen && ['name','phone','detail'].every(k=>chosen[k]===address[k]) &&
     JSON.stringify(chosen.region)===JSON.stringify(address.region),'地址有变化，请重新确认',409)
   const shop=await tx.get('catalog')
-  const bill=quote(expected.items,shop)
+  const bill=quote(expected.items,shop,chosen.region[0])
   check(expected.goods===bill.goods && expected.fee===bill.fee && expected.total===bill.total &&
     bill.items.every((p,i)=>p.price===expected.items[i].price && (!expected.items[i].name||expected.items[i].name===p.name)),
     '礼盒价格或运费有变化，请重新确认',409)
@@ -58,12 +58,37 @@ function transition(row,status,now) {
   }
   row.reserved=[]
 }
+function registerShipment(row,logistics,now) {
+  check(!row.order.refund,'退款处理中，不能发货',409)
+  row.order.logistics=logistics
+  transition(row,'待收货',now)
+  if (row.order.paymentMethod==='wechat') {
+    row.shippingDue=now
+    row.order.wechatShipping={state:'pending',label:'等待同步微信发货信息'}
+  }
+}
 async function recordPayment(tx,row,ref,now) {
   check(!await tx.get(receiptKey(ref)),'该流水已登记',409)
   await tx.put(receiptKey(ref),{kind:'receipt',id:row.order.id})
   row.reference=ref
   row.paidAt=now
+  if (row.order.paymentMethod==='wechat') {
+    row.allocation=row.reserved
+    row.reconcileDue=midnight(chinaDate(now))+day+9*3600000
+  }
   transition(row,'待发货',now)
+}
+async function restore(tx,heldItems) {
+  if (!heldItems.length) return
+  const shop=await tx.get('catalog')
+  for (const held of heldItems) {
+    const p=shop.products.find(p=>p.id===held.id)
+    if (p && p.stock!==null && (p.epoch||0)===held.epoch) {
+      p.stock+=held.count
+      p.revision++
+    }
+  }
+  await tx.put('catalog',shop)
 }
 async function acceptPayment(tx,row,ref,paidAt) {
   check(row.pay && row.order.paymentMethod==='wechat','订单未发起微信支付',409)
@@ -88,25 +113,17 @@ async function update(tx,actor,input,automatic=false,closedByWechat=false) {
   if ((expired || action==='cancel') && status==='待付款') {
     check(!row.pay || closedByWechat,'微信支付状态核对中，请稍后刷新',409)
     if (expired) order.cancelReason=order.fee===null?'运费确认超时':'付款确认超时'
-    if (row.reserved.length) {
-      const shop=await tx.get('catalog')
-      for (const held of row.reserved) {
-        const p=shop.products.find(p=>p.id===held.id)
-        if (p && p.stock!==null && (p.epoch||0)===held.epoch) {
-          p.stock+=held.count
-          p.revision++
-        }
-      }
-      await tx.put('catalog',shop)
-    }
+    await restore(tx,row.reserved)
     transition(row,'已取消',now)
   } else if (!actor.staff && action==='receive' && status==='待收货') {
+    check(!order.wechatShipping || order.wechatShipping.state==='local','请通过微信确认收货，稍后刷新订单',409)
     transition(row,'已完成',now)
   } else if (actor.staff && status==='待付款' && ((action==='freight' && order.fee===null) || (action==='startTimer' && !order.expiresAt))) {
     const shop=await tx.get('catalog')
     if (action==='freight') {
       order.fee=cents(input.fee,true)
       order.total=order.goods+order.fee
+      order.freightNote='商家已核定本单运费'
     }
     row.expires=order.expiresAt=deadline(shop,order.fee,now)
   } else if (actor.staff && action==='receipt' && status==='待付款') {
@@ -116,8 +133,7 @@ async function update(tx,actor,input,automatic=false,closedByWechat=false) {
     check(/^[A-Za-z0-9_-]{8,64}$/.test(ref),'请填写真实的到账流水号')
     await recordPayment(tx,row,ref,now)
   } else if (actor.staff && action==='ship' && status==='待发货') {
-    order.logistics=shipment(input)
-    transition(row,'待收货',now)
+    registerShipment(row,shipment(input),now)
   } else check(false,'当前状态不支持此操作，请刷新订单',409)
   await tx.put(key,row)
   await audit(tx,expired?'系统':actor.name,action,id)
@@ -141,8 +157,7 @@ async function batch(tx,actor,rows) {
       const logistics=shipment(input)
       const key=orderKey(id),row=await tx.get(key)
       check(row?.status==='待发货','订单不存在或已非待发货状态',409)
-      row.order.logistics=logistics
-      transition(row,'待收货',Date.now())
+      registerShipment(row,logistics,Date.now())
       return {key,row}
     } catch(e) {
       if (e.status) e.message='第 '+(index+1)+' 行，'+e.message+'。整批未发货。'
@@ -181,7 +196,8 @@ async function list(store,input,owner,exporting=false) {
     const output=[]
     for await (const row of scan(store,filter)) {
       check(output.length<5000,'单次最多导出 5000 单，请缩小日期范围')
-      output.push({...row.order,reference:row.reference})
+      output.push({...row.order,reference:row.reference,refundReference:row.refundReference||'',refundedAt:row.refundedAt||0,
+        reconciliation:row.reconciliation})
     }
     check(output.length,'没有符合条件的订单')
     return output
@@ -190,14 +206,14 @@ async function list(store,input,owner,exporting=false) {
   const rows=await store.list(filter,offset,21)
   return {more:rows.length>20,items:rows.slice(0,20).map(row=>{
     const {address,remark,gift,...summary}=row.order
-    return {...summary,isGift:!!gift,shipDate:gift?.shipDate||''}
+    return {...summary,isGift:!!gift,shipDate:gift?.shipDate||'',...(!owner&&row.reconciliation?{reconciliation:row.reconciliation}:{})}
   })}
 }
 async function stats(store,days=7) {
   check([1,7,30,90].includes(days),'请选择有效统计周期')
   const end=midnight(chinaDate(Date.now()))+day,start=end-days*day
   const trend=Array.from({length:days},(_,i)=>({date:chinaDate(start+i*day),paid:0,amount:0,created:0}))
-  const totals={created:0,paid:0,amount:0,goods:0,boxes:0,shipping:0,gifts:0}
+  const totals={created:0,paid:0,amount:0,goods:0,boxes:0,shipping:0,gifts:0,gross:0,refunded:0,refunds:0}
   const ranking=new Map()
   for await (const row of scan(store,{kind:'order',from:start,to:end})) {
     trend[Math.floor((row.created-start)/day)].created++
@@ -205,6 +221,12 @@ async function stats(store,days=7) {
   }
   for await (const {order:o,paidAt} of scan(store,{kind:'order',paidSince:start})) {
     if (paidAt>=end) continue
+    totals.gross+=o.total
+    if (o.refund?.state==='success') {
+      totals.refunded+=o.total
+      totals.refunds++
+      continue
+    }
     const point=trend[Math.floor((paidAt-start)/day)]
     point.paid++
     point.amount+=o.total
@@ -224,4 +246,4 @@ async function stats(store,days=7) {
   totals.average=totals.paid?Math.round(totals.amount/totals.paid):0
   return {trend,totals,ranking:[...ranking.values()].sort((a,b)=>b.boxes-a.boxes||b.amount-a.amount)}
 }
-module.exports={orderKey,requireOrder,create,update,acceptPayment,expire,batch,list,stats,counts,audit}
+module.exports={orderKey,requireOrder,create,update,acceptPayment,expire,batch,list,stats,counts,audit,transition,restore}

@@ -28,6 +28,8 @@ export interface Submission {
   remark: string
 }
 export interface OrderSummary extends Quote {
+  wechatShipping?: {state:string,label:string}
+  refund?: {state:string,label:string,amount:number}
   paymentMethod?: 'wechat' | 'manual'
   paymentClosing?: boolean
   paymentChecking?: boolean

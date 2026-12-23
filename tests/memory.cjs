@@ -5,6 +5,7 @@ function memory() {
   const match=f=>[...rows.values()].filter(row=>Object.entries(f).every(([k,v])=>{
     if(k==='expired') return row.expires>0&&row.expires<=v
     if(k==='payDue') return row.payCheckAt>0&&row.payCheckAt<=v
+    if(k==='shippingDue'||k==='refundDue'||k==='reconcileDue') return row[k]>0&&row[k]<=v
     if(k==='paidSince') return row.paidAt>=v
     if(k==='from') return row.created>=v
     if(k==='to') return row.created<v

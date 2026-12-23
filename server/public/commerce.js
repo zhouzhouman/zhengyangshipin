@@ -1,11 +1,34 @@
 'use strict'
 // 电脑管理端的商品、履约与统计视图
-const displayStatus=o=>o.status==='待付款' && o.fee===null?'待确认运费':o.status
+const displayStatus=o=>o.refund?esc(o.refund.label):o.status==='待付款' && o.fee===null?'待确认运费':o.status
+function settlementTools(o) {
+  if (o.paymentMethod!=='wechat' || !o.reference) return ''
+  const shipping=o.wechatShipping
+  const sync=shipping?`<section><h2>微信发货信息</h2><p>${esc(shipping.label)}</p>
+    ${o.status==='待收货'&&shipping.state!=='local'?btn('syncShipping','核对并同步微信物流',o.id):''}
+    ${['denied','uncertain','review','carrier'].includes(shipping.state)?'<p>请到小程序后台核对发货信息。已有记录时请勿重复录入。核对后可在这里刷新。</p>':''}</section>`:''
+  const refund=o.refund
+  const retry=refund && ['denied','missing'].includes(refund.state)
+  const submit=o.status==='待发货' && (!refund||retry)
+  return sync+`<section><h2>微信收款与退款</h2>
+    <p>${esc(o.reconciliation?.label||'次日 09:00 起自动核对原收款')}${o.reconciliation?'　'+date(o.reconciliation.at):''}</p>
+    <p>${o.notifiedAt?'微信支付通知已核实　'+date(o.notifiedAt):'尚无单独的支付通知记录，收款以微信查单为准'}</p>
+    ${refund?`<p>${esc(refund.label)}　${money(refund.amount)}</p>
+      <p>退款单号　${esc(o.refundNumber)}　${esc(o.refundReason)}</p>
+      ${o.refundReference?'<p>微信退款流水　'+esc(o.refundReference)+'</p>':''}
+      ${refund.state!=='success'?btn('checkRefund','查询退款结果',o.id):''}`:btn('reconcile','核对微信收款',o.id)}
+    ${submit?`<details><summary>${retry?'同单号重试退款':'发货前全额退款'}</summary>
+      <p>将原路退回 ${money(o.total)}（含运费）。提交后暂停发货。请先核对商户平台，切勿重复操作。</p>
+      <form id="refund" class="flex">
+      ${field('退款原因','reason',o.refundReason||'','text','required maxlength="26" '+(retry?'readonly':''))}
+      ${field('输入订单号后六位','suffix','','text','required minlength="6" maxlength="6" autocomplete="off"')}
+      <button>核对退款 ${money(o.total)}</button></form></details>`:''}</section>`
+}
 function timeLimit(o) {
   if (o.cancelReason) return esc(o.cancelReason)
   if (o.status!=='待付款') return ''
   if (!o.expiresAt) return '旧订单，未计时'
-  return (o.fee===null?'核定运费':'确认到账')+'截止 '+date(o.expiresAt)
+  return (o.fee===null?'核定运费':o.paymentMethod==='wechat'?'微信支付':'确认到账')+'截止 '+date(o.expiresAt)
 }
 const imageKey=p=>p.previewURL || (p.photo && /^[a-f0-9]{64}$/.test(p.photo)?'/media/'+p.photo+'.jpg':
   ['zhen','ruyi','zun'].includes(p.id)?'/media/'+p.id+'.jpg':'')
@@ -25,6 +48,7 @@ function productForm(p) {
     <details ${p.id?'':'open'}><summary>编辑名称、封面与礼盒清单</summary>
       <div class="editor-grid"><div>
       ${field('礼盒名称','name',p.name||'','text','required maxlength="40"')}
+      ${store?.regional!==undefined?field('每盒食品净重（克，不含包装）','netGrams',p.netGrams??'','number','min="1" max="50000" step="1" placeholder="未标明可留空"'):''}
       ${field('货架简介','description',p.description||'','text','required maxlength="80"')}
       <label>详情介绍<textarea name="introduction" required maxlength="500" rows="4">${esc(p.introduction||'')}</textarea></label>
       <label>上传封面 · JPG、PNG 或 WebP，最大 5 MB<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
@@ -92,7 +116,8 @@ function dashboard(data,days) {
   return `<div class="row heading"><h1>销售看板</h1><div class="flex periods">${[1,7,30,90].map(n=>btn('period',n===1?'今日':'近 '+n+' 天',n,days===n?'':'ghost')).join('')}${btn('refresh','刷新')}</div></div>
   <div class="metrics">${metrics.map(([label,value,note])=>`<section><small>${label}</small><strong>${value}</strong>${note}</section>`).join('')}</div>
   <section><div class="row"><h2>每日实收</h2><small>${trend[0].date} 至 ${trend.at(-1).date} · 北京时间</small></div>
-    <p>下单数按创建时间统计，包含取消单。销售和销量按登记收款时间统计，未收款订单不计入。</p>
+    <p>下单数按创建时间统计，含取消单。销售与销量按收款时间统计。</p>
+    ${t.gross!==undefined?`<p>原收款 ${money(t.gross)}　已全额退款 ${t.refunds} 单 · ${money(t.refunded)}　净收款 ${money(t.amount)}。退款冲减原收款日的金额与销量。</p>`:''}
     ${t.paid?`<div class="row"><small>峰值 ${money(max)}</small><small>悬停查看每日实收</small></div>
     <svg class="chart" viewBox="0 0 900 154" role="img" aria-label="每日实收金额柱状图">
     <path d="M0 6H900 M0 78H900 M0 151H900" stroke="#eee4d5"/>

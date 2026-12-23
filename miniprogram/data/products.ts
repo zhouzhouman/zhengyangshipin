@@ -9,6 +9,7 @@ export interface Product {
   photo?: string
   archived?: boolean
   stock: number | null
+  netGrams?: number | null
   revision: number
 }
 

@@ -4,6 +4,7 @@ import type { Product } from './products'
 export const previewProducts: Product[] = [
   {
     "id": "zhen",
+    "netGrams": 1828,
     "name": "春节臻选礼盒",
     "price": 18800,
     "description": "蛋卷皇、合桃酥与雪花酥，酥香满盒。",
@@ -20,6 +21,7 @@ export const previewProducts: Product[] = [
   },
   {
     "id": "ruyi",
+    "netGrams": 2394,
     "name": "新春如意礼盒",
     "price": 28800,
     "description": "丹麦曲奇搭配缤纷果仁，团聚时一起分享。",
@@ -39,6 +41,7 @@ export const previewProducts: Product[] = [
   },
   {
     "id": "zun",
+    "netGrams": 2600,
     "name": "新春尊享礼盒",
     "price": 39800,
     "description": "金沙巧克力与蓝罐曲奇，捎上一份甜蜜祝福。",
@@ -46,7 +49,7 @@ export const previewProducts: Product[] = [
     "items": [
       "蓝罐：681g丹麦蓝罐曲奇",
       "优之良品：UDK168g金钱饼干（年）",
-      "费列罗：372g金沙巧克力30粒（年）",
+      "费列罗：375g金沙巧克力30粒（年）",
       "平治：308g大吉大利果汁软糖（年）",
       "平治：200g金元宝软糖-橘子味（年）",
       "洽洽：100g开口巴旦木（年）",

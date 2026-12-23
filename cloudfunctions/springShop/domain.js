@@ -1,5 +1,6 @@
 'use strict'
 const {createHash,randomBytes}=require('crypto')
+const {freightInfo}=require('./freight')
 const digest=data=>createHash('sha256').update(data).digest('hex')
 const token=(n=32)=>randomBytes(n).toString('hex')
 class ShopError extends Error {
@@ -38,7 +39,7 @@ function giftOptions(gift) {
   return {style:gift.style,message,hidePrice:gift.hidePrice,shipDate,
     sender:gift.sender?text(gift.sender,24,'赠礼署名'):''}
 }
-function quote(lines,{products,fee}) {
+function quote(lines,{products,fee},province) {
   check(Array.isArray(lines) && lines.length && lines.length<=100,'请选择要结算的礼盒')
   const seen = new Set()
   let count = 0, goods = 0
@@ -51,9 +52,9 @@ function quote(lines,{products,fee}) {
     const lineAmount = gift.price*row.count
     count += row.count
     goods += lineAmount
-    return {id:gift.id,name:gift.name,price:gift.price,count:row.count,lineAmount,photo:gift.photo||''}
+    return {id:gift.id,name:gift.name,price:gift.price,count:row.count,lineAmount,photo:gift.photo||'',netGrams:gift.netGrams??null}
   })
-  return {items,count,goods,fee,total:fee===null?null:goods+fee}
+  return {items,count,goods,fee,total:fee===null?null:goods+fee,...freightInfo(province,items,fee)}
 }
 function productFields(input,previous={}) {
   const {stock,listed}=input
@@ -69,7 +70,10 @@ function productFields(input,previous={}) {
   const details={name:field('name',40,'商品名称'),description:field('description',80,'商品简介'),
     introduction,items:items.map(item=>text(item,100,'清单内容')),
     photo:previous.photo||''}
-  return {...details,price,stock,listed}
+  const netGrams=input.netGrams===undefined?(previous.netGrams??null):input.netGrams
+  check(netGrams===null || (Number.isSafeInteger(netGrams) && netGrams>0 && netGrams<=50000),
+    '每盒净重请填写 1 至 50000 克，未确定可留空')
+  return {...details,price,stock,listed,netGrams}
 }
 function addressFields(a) {
   check(a && Array.isArray(a.region) && a.region.length===3,'请选择完整的地区')
